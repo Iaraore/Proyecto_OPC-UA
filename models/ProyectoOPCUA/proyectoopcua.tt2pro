@@ -1,0 +1,25 @@
+###########################
+# UaModeler Project File  #
+# Generated at 30.11.2026 #
+###########################
+
+PROJECTNAME = ProyectoOPCUA
+
+TEMPLATESET = ($TEMPLATES)/modeling/v1_0/t0/modeling.tt2set
+
+MODELS += ($MODELS)/Opc.Ua.NodeSet2.ua \
+    proyectoopcua.ua
+
+COLORS = ($MODELS)/Opc.Ua.NodeSet2.ua: #0000ff\
+    proyectoopcua.ua: #008000
+
+OUTPUTPATH = output
+
+GENERATE += proyectoopcua.ua
+
+NODEACCESSINFOROLES += Administrator \
+    SecurityAdmin \
+    ConfigurationAdmin \
+    Operator \
+    Observer
+
