@@ -1,0 +1,3 @@
+# Claves privadas y PKI local (no subir nunca a Git)
+pki/
+*.pem
