@@ -1,6 +1,6 @@
 ###########################
 # UaModeler Project File  #
-# Generated at 01.12.2026 #
+# Generated at 02.12.2026 #
 ###########################
 
 PROJECTNAME = ProyectoOPCUA
@@ -8,14 +8,35 @@ PROJECTNAME = ProyectoOPCUA
 TEMPLATESET = ($TEMPLATES)/modeling/v1_0/t0/modeling.tt2set
 
 MODELS += ($MODELS)/Opc.Ua.NodeSet2.ua \
+    ../companion_specs/Opc.Ua.Di.NodeSet2.ua \
+    ../companion_specs/Opc.Ua.IA.NodeSet2.ua \
+    ../companion_specs/Opc.Ua.Machinery.NodeSet2.ua \
+    ../companion_specs/Opc.Ua.PackML.NodeSet2.ua \
+    ../companion_specs/Opc.Ua.Robotics.NodeSet2.ua \
     proyectoopcua.ua
 
 COLORS = ($MODELS)/Opc.Ua.NodeSet2.ua: #0000ff\
-    proyectoopcua.ua: #008000
+    ../companion_specs/Opc.Ua.Di.NodeSet2.ua: #0000ff\
+    ../companion_specs/Opc.Ua.IA.NodeSet2.ua: #0000ff\
+    ../companion_specs/Opc.Ua.Machinery.NodeSet2.ua: #0000ff\
+    ../companion_specs/Opc.Ua.PackML.NodeSet2.ua: #0000ff\
+    ../companion_specs/Opc.Ua.Robotics.NodeSet2.ua: #0000ff\
+    proyectoopcua.ua: #0000ff
 
 OUTPUTPATH = output
 
-GENERATE += proyectoopcua.ua
+GENERATE += ../companion_specs/Opc.Ua.Di.NodeSet2.ua \
+    ../companion_specs/Opc.Ua.IA.NodeSet2.ua \
+    ../companion_specs/Opc.Ua.Machinery.NodeSet2.ua \
+    ../companion_specs/Opc.Ua.PackML.NodeSet2.ua \
+    ../companion_specs/Opc.Ua.Robotics.NodeSet2.ua \
+    proyectoopcua.ua
+
+LOCKEDMODELS += ../companion_specs/Opc.Ua.Di.NodeSet2.ua \
+    ../companion_specs/Opc.Ua.IA.NodeSet2.ua \
+    ../companion_specs/Opc.Ua.Machinery.NodeSet2.ua \
+    ../companion_specs/Opc.Ua.PackML.NodeSet2.ua \
+    ../companion_specs/Opc.Ua.Robotics.NodeSet2.ua
 
 NODEACCESSINFOROLES += Administrator \
     SecurityAdmin \

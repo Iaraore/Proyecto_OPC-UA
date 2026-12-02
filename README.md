@@ -5,6 +5,7 @@
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"/>
   <img src="https://img.shields.io/badge/Library-asyncua-2E7D32?style=for-the-badge" alt="asyncua"/>
   <img src="https://img.shields.io/badge/Modelado-UaModeler%201.8.2-FF6F00?style=for-the-badge" alt="UaModeler"/>
+  <img src="https://img.shields.io/badge/Companion%20Specs-DI%20%7C%20IA%20%7C%20Machinery%20%7C%20Robotics%20%7C%20PackML-6A1B9A?style=for-the-badge" alt="Companion Specs"/>
   <img src="https://img.shields.io/badge/Seguridad-Basic256Sha256%20%7C%20RBAC-B71C1C?style=for-the-badge" alt="Seguridad"/>
 </p>
 
@@ -65,6 +66,12 @@ Proyecto_OPC-UA/
 ├── docs/                               # Documentación técnica del proyecto
 ├── middleware/                         # Capa intermedia de comunicación / integración
 ├── models/                             # Modelos de información OPC UA (UaModeler)
+│   ├── companion_specs/                # Companion Specifications oficiales (NodeSet2 XML + .ua)
+│   │   ├── Opc.Ua.Di.NodeSet2.xml      # OPC 10000-100 — Devices (DI v1.05.0)
+│   │   ├── Opc.Ua.IA.NodeSet2.xml      # OPC 40001-100 — Industrial Automation (IA v1.01.4)
+│   │   ├── Opc.Ua.Machinery.NodeSet2.xml # OPC 40001-1 — Machinery (v1.04.1)
+│   │   ├── Opc.Ua.Robotics.NodeSet2.xml  # OPC 40010-1 — Robotics (v1.02)
+│   │   └── Opc.Ua.PackML.NodeSet2.xml  # OPC 30050 — PackML (v1.01)
 │   └── ProyectoOPCUA/
 │       ├── proyectoopcua.tt2pro        # Proyecto de UaModeler
 │       ├── proyectoopcua.ua            # Modelo binario de UaModeler
@@ -84,15 +91,33 @@ Diseñado con **Unified Automation UaModeler 1.8.2** y exportado al estándar `U
 
 - **Namespace URI:** `http://upv.es/paletizacion`
 - **Versión del modelo:** `1.0.0` (basado en OPC UA `1.05.06`)
+- **Companion Specifications integradas:** `DI` (`1.05.0`), `IA` (`1.01.4`), `Machinery` (`1.04.1`), `Robotics` (`1.02`) y `PackML` (`1.01`)
 
-### Tipos de Objeto e Instancias
+### Tipos de Objeto, Herencia e Instancias
 
-| `ObjectType` | Instancia | Variables | Métodos |
-| :--- | :--- | :--- | :--- |
-| **`CintaType`** (`ns=1;i=1006`) | `Cinta1` | `EstadoMarcha` (`Boolean`), `NivelAcumulacion` (`Double`), `SensorPresenciaToma` (`Boolean`), `VelocidadActual` (`Double`) | `AjustarVelocidad(NuevaVelocidad)` |
-| **`LineaProduccionType`** (`ns=1;i=1009`) | `Linea1` | `AlarmaActiva` (`Boolean`), `CodigoAlarma` (`UInt16`), `EstadoLinea` (`String`), `MensajeAlarma` (`String`), `PalesCompletados` (`UInt32`), `PaleDisponible` (`Boolean`), `TipoCajaLote` (`String`) | `PararLinea(...)` |
-| **`RobotType`** (`ns=1;i=1003`) | `Robot1` | `CajasEnPaleActual` (`UInt16`), `CajasPaletizadas` (`UInt32`), `CapaActual` (`UInt16`), `EstadoRobot` (`String`), `PatronActivo` (`String`), `PosicionEjes` (`Double`), `ProgresoPale` (`Double`), `TiempoCicloCaja` (`Double`) | `CambiarProgramaRobot(...)` |
-| **`SupervisionType`** (`ns=1;i=1012`) | `Supervision1` | `EficienciaLinea` (`Double`), `EstadoGlobalProduccion` (`String`), `RendimientoCajasHora` (`Double`), `RendimientoPalesHora` (`Double`) | — |
+| `ObjectType` | Hereda de (Companion Spec) | Instancia | Variables | Métodos |
+| :--- | :--- | :--- | :--- | :--- |
+| **`RobotType`** (`ns=1;i=1003`) | `Robotics:MotionDeviceType` | `Robot1` | `CajasEnPaleActual` (`UInt16`), `CajasPaletizadas` (`UInt32`), `CapaActual` (`UInt16`), `EstadoRobot` (`String`), `PatronActivo` (`String`), `PosicionEjes` (`Double[6]`), `ProgresoPale` (`Double`), `TiempoCicloCaja` (`Double`) | `CambiarProgramaRobot(...)` |
+| **`LineaProduccionType`** (`ns=1;i=1009`) | `PackML:PackMLBaseObjectType` + `Machinery:MachineIdentificationType` (`Identification`) | `Linea1` | `AlarmaActiva` (`Boolean`), `CodigoAlarma` (`UInt16`), `EstadoLinea` (`String`), `MensajeAlarma` (`String`), `PalesCompletados` (`UInt32`), `PaleDisponible` (`Boolean`), `TipoCajaLote` (`String`) | `PararLinea(...)` |
+| **`CintaType`** (`ns=1;i=1006`) | `DI:ComponentType` | `Cinta1` | `EstadoMarcha` (`Boolean`), `NivelAcumulacion` (`Double`), `SensorPresenciaToma` (`Boolean`), `VelocidadActual` (`Double`) | `AjustarVelocidad(NuevaVelocidad)` |
+| **`SupervisionType`** (`ns=1;i=1012`) | `DI:FunctionalGroupType` | `Supervision1` | `EficienciaLinea` (`Double`), `EstadoGlobalProduccion` (`String`), `RendimientoCajasHora` (`Double`), `RendimientoPalesHora` (`Double`) | — |
+
+### Orden de importación en `asyncua`
+
+Para cargar el modelo completo en un servidor `asyncua`, los `NodeSet2.xml` deben importarse respetando el orden de dependencias:
+
+```python
+for spec in [
+    "models/companion_specs/Opc.Ua.Di.NodeSet2.xml",
+    "models/companion_specs/Opc.Ua.IA.NodeSet2.xml",
+    "models/companion_specs/Opc.Ua.Machinery.NodeSet2.xml",
+    "models/companion_specs/Opc.Ua.Robotics.NodeSet2.xml",
+    "models/companion_specs/Opc.Ua.PackML.NodeSet2.xml",
+]:
+    await server.import_xml(spec, strict_mode=False)
+
+await server.import_xml("models/ProyectoOPCUA/proyectoopcua.xml", strict_mode=False)
+```
 
 ---
 
@@ -176,6 +201,7 @@ El script valida automáticamente los tres escenarios:
 
 - [x] Estructura base del repositorio y carpetas del proyecto
 - [x] Modelado completo de la celda de paletización en **UaModeler** (`proyectoopcua.xml`)
+- [x] Integración de **Companion Specifications** oficiales (`DI`, `IA`, `Machinery`, `Robotics` y `PackML`)
 - [x] Certificados X.509 de servidor y cliente (`certs/`)
 - [x] Servidor OPC UA seguro con `Basic256Sha256_SignAndEncrypt` y control de roles RBAC (`servers/server_seguro.py`)
 - [x] Pruebas automáticas de seguridad y roles (`servers/test_roles.py`)

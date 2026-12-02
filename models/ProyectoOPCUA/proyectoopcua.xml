@@ -2,10 +2,20 @@
 <UANodeSet xmlns:ua="http://unifiedautomation.com/Configuration/NodeSet.xsd" xmlns:s1="http://upv.es/paletizacion/Types.xsd" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://opcfoundation.org/UA/2011/03/UANodeSet.xsd" xmlns:uax="http://opcfoundation.org/UA/2008/02/Types.xsd">
     <NamespaceUris>
         <Uri>http://upv.es/paletizacion</Uri>
+        <Uri>http://opcfoundation.org/UA/DI/</Uri>
+        <Uri>http://opcfoundation.org/UA/IA/</Uri>
+        <Uri>http://opcfoundation.org/UA/Machinery/</Uri>
+        <Uri>http://opcfoundation.org/UA/Robotics/</Uri>
+        <Uri>http://opcfoundation.org/UA/PackML/</Uri>
     </NamespaceUris>
     <Models>
-        <Model ModelUri="http://upv.es/paletizacion" Version="1.0.0" PublicationDate="2026-12-01T11:33:34Z">
+        <Model ModelUri="http://upv.es/paletizacion" Version="1.0.0" PublicationDate="2026-12-02T15:30:00Z">
             <RequiredModel ModelUri="http://opcfoundation.org/UA/" Version="1.05.06" PublicationDate="2025-11-08T00:00:00Z" ModelVersion="1.5.6"/>
+            <RequiredModel ModelUri="http://opcfoundation.org/UA/DI/" Version="1.05.0" PublicationDate="2025-11-15T00:00:00Z" ModelVersion="1.5.0"/>
+            <RequiredModel ModelUri="http://opcfoundation.org/UA/IA/" Version="1.01.4" PublicationDate="2025-05-23T00:00:00Z" ModelVersion="1.1.4"/>
+            <RequiredModel ModelUri="http://opcfoundation.org/UA/Machinery/" Version="1.04.1" PublicationDate="2026-01-01T00:00:00Z" ModelVersion="1.4.1"/>
+            <RequiredModel ModelUri="http://opcfoundation.org/UA/Robotics/" Version="1.02" PublicationDate="2025-09-08T00:00:00Z" ModelVersion="1.2"/>
+            <RequiredModel ModelUri="http://opcfoundation.org/UA/PackML/" Version="1.01" PublicationDate="2020-10-08T11:08:00Z"/>
         </Model>
     </Models>
     <Aliases>
@@ -21,6 +31,7 @@
         <Alias Alias="HasSubtype">i=45</Alias>
         <Alias Alias="HasProperty">i=46</Alias>
         <Alias Alias="HasComponent">i=47</Alias>
+        <Alias Alias="HasAddIn">i=17604</Alias>
         <Alias Alias="IdType">i=256</Alias>
         <Alias Alias="NumericRange">i=291</Alias>
         <Alias Alias="Argument">i=296</Alias>
@@ -33,7 +44,7 @@
     <UAObjectType BrowseName="1:CintaType" NodeId="ns=1;i=1006">
         <DisplayName>CintaType</DisplayName>
         <References>
-            <Reference IsForward="false" ReferenceType="HasSubtype">i=58</Reference>
+            <Reference IsForward="false" ReferenceType="HasSubtype">ns=2;i=15063</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=7001</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6010</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6012</Reference>
@@ -173,7 +184,8 @@
     <UAObjectType BrowseName="1:LineaProduccionType" NodeId="ns=1;i=1009">
         <DisplayName>LineaProduccionType</DisplayName>
         <References>
-            <Reference IsForward="false" ReferenceType="HasSubtype">i=58</Reference>
+            <Reference IsForward="false" ReferenceType="HasSubtype">ns=6;i=6</Reference>
+            <Reference ReferenceType="HasAddIn">ns=1;i=5020</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6019</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6064</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6015</Reference>
@@ -184,6 +196,14 @@
             <Reference ReferenceType="HasComponent">ns=1;i=6018</Reference>
         </References>
     </UAObjectType>
+    <UAObject ParentNodeId="ns=1;i=1009" BrowseName="2:Identification" NodeId="ns=1;i=5020">
+        <DisplayName>Identification</DisplayName>
+        <References>
+            <Reference ReferenceType="HasModellingRule">i=78</Reference>
+            <Reference ReferenceType="HasTypeDefinition">ns=4;i=1012</Reference>
+            <Reference IsForward="false" ReferenceType="HasAddIn">ns=1;i=1009</Reference>
+        </References>
+    </UAObject>
     <UAVariable DataType="Boolean" ParentNodeId="ns=1;i=1009" BrowseName="1:AlarmaActiva" NodeId="ns=1;i=6019">
         <DisplayName>AlarmaActiva</DisplayName>
         <References>
@@ -340,7 +360,7 @@
     <UAObjectType BrowseName="1:RobotType" NodeId="ns=1;i=1003">
         <DisplayName>RobotType</DisplayName>
         <References>
-            <Reference IsForward="false" ReferenceType="HasSubtype">i=58</Reference>
+            <Reference IsForward="false" ReferenceType="HasSubtype">ns=5;i=1004</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6003</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6002</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6004</Reference>
@@ -516,7 +536,7 @@
     <UAObjectType BrowseName="1:SupervisionType" NodeId="ns=1;i=1012">
         <DisplayName>SupervisionType</DisplayName>
         <References>
-            <Reference IsForward="false" ReferenceType="HasSubtype">i=58</Reference>
+            <Reference IsForward="false" ReferenceType="HasSubtype">ns=2;i=1005</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6025</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6026</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6023</Reference>
