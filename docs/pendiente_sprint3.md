@@ -7,7 +7,7 @@ Lista detallada de todo lo que queda por hacer según el documento **Sprint 3** 
 ## Bloque A: Servidores fuente (Python / `asyncua`)
 
 ### T2.4 – Servidor OPC UA de PLCs de línea (`servers/plc_linea.py`)
-Estado actual: **implementación completada**, pendiente únicamente preparar `pki/` local y validar en ejecución con cliente/Prosys.
+Estado actual: **COMPLETADA Y VALIDADA** en Prosys OPC UA Browser (`opc.tcp://localhost:4841/plc/linea`).
 
 - [x] **Corregir configuración inicial en `servers/plc_linea.py`:**
   - [x] Importar `CustomUserManager` desde `server_seguro` y pasarlo al instanciar el servidor: `Server(user_manager=CustomUserManager())`.
@@ -27,11 +27,9 @@ Estado actual: **implementación completada**, pendiente únicamente preparar `p
 - [x] **Arrancar el servidor y consola interactiva de control:**
   - [x] Abrir `async with server:` con consola no bloqueante (`asyncio.to_thread(input, ...)`) para cambiar estado y simular anomalías en vivo: `r` (`RUNNING`, limpia alarma), `p` (`PAUSED`), `s` (`STOPPED`, código `101`), `e` (emergencia `ALARM`, `AlarmaActiva=True`, código `103`), `l` (alternar `TipoCajaLote`), `v` (ver variables) y `q` (salir).
   - [x] Punto de entrada `if __name__ == "__main__": asyncio.run(main())`.
-- [ ] **Probar `servers/plc_linea.py` (siguiente paso inmediato):**
-  - [ ] Preparar la estructura local `pki/own/certs/` y `pki/own/private/` (certificados `.der` y claves `.pem`).
-  - [ ] Ejecutar desde la raíz del proyecto (`python3 servers/plc_linea.py`) y validar en Prosys OPC UA Browser / cliente Python en `opc.tcp://localhost:4841/plc/linea`:
-    - Con `operador`: lectura permitida; escritura de `TipoCajaLote` y llamadas a `CompletarPale` / `PararLinea` bloqueadas.
-    - Con `supervisor`: lectura, escritura de `TipoCajaLote` y ejecución de `CompletarPale` y `PararLinea` permitidas.
+- [x] **Probar `servers/plc_linea.py`:**
+  - [x] Preparar la estructura local `pki/own/certs/` y `pki/own/private/` (certificados `.der` y claves `.pem`).
+  - [x] Ejecutar desde la raíz del proyecto (`python3 servers/plc_linea.py`) y validar en Prosys OPC UA Browser en `opc.tcp://localhost:4841/plc/linea` (`operador` solo lectura y `supervisor` con escritura y métodos).
 
 ---
 
@@ -48,7 +46,7 @@ Estado actual: **implementación completada**, pendiente únicamente preparar `p
 
 ### T2.6 – Métodos OPC UA e inyección de anomalías
 - [ ] Implementar y verificar los métodos OPC UA con sus firmas exactas (`InputArguments` y `OutputArguments`):
-  - [ ] `PararLinea(Motivo, ParadaEmergencia) -> (Exito, Mensaje)` en `LineaProduccionType` (`servers/plc_linea.py` — ya implementado, falta validar en ejecución).
+  - [x] `PararLinea(Motivo, ParadaEmergencia) -> (Exito, Mensaje)` en `LineaProduccionType` (`servers/plc_linea.py`).
   - [ ] `AjustarVelocidad(NuevaVelocidad) -> (Exito, VelocidadAplicada, Mensaje)` en `CintaType` (rango válido `0.1` a `2.0 m/s`).
   - [ ] `CambiarProgramaRobot(NombrePatron) -> (Exito, PatronAnterior, Mensaje)` en `RobotType` (o puente hacia el servidor del robot).
 - [ ] Añadir comandos sencillos por consola o teclas en los servidores Python para inyectar anomalías durante las pruebas:
