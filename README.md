@@ -64,6 +64,7 @@ Proyecto_OPC-UA/
 │   ├── server_cert.der                 # Certificado del servidor (CN=ServidorOPCUA, O=UPV)
 │   └── client_cert.der                 # Certificado del cliente  (CN=ClienteOPCUA, O=UPV)
 ├── docs/                               # Documentación técnica del proyecto
+│   └── pendiente_sprint3.md            # Checklist y estado detallado del Sprint 3
 ├── middleware/                         # Capa intermedia de comunicación / integración
 ├── models/                             # Modelos de información OPC UA (UaModeler)
 │   ├── companion_specs/                # Companion Specifications oficiales (NodeSet2 XML + .ua)
@@ -77,8 +78,9 @@ Proyecto_OPC-UA/
 │       ├── proyectoopcua.ua            # Modelo binario de UaModeler
 │       └── proyectoopcua.xml           # Exportación estándar UANodeSet2 (XML)
 ├── robotstudio/                        # Recursos y proyecto de simulación ABB RobotStudio
-├── servers/                            # Implementación del servidor OPC UA y tests
-│   ├── server_seguro.py                # Servidor OPC UA seguro con RBAC (asyncua)
+├── servers/                            # Implementación de servidores OPC UA y tests
+│   ├── plc_linea.py                    # Servidor OPC UA del PLC de línea (puerto 4841, XML + RBAC + consola CLI)
+│   ├── server_seguro.py                # Servidor OPC UA base seguro con RBAC (asyncua)
 │   └── test_roles.py                   # Suite de pruebas de seguridad y permisos por rol
 └── README.md
 ```
@@ -168,17 +170,20 @@ pki/
         └── client_key.pem    # Clave privada local del cliente
 ```
 
-### 3. Arrancar el servidor seguro
+### 3. Arrancar los servidores
 
+**Servidor seguro base (`4840`):**
 ```bash
 python3 servers/server_seguro.py
 ```
 
-Salida esperada:
-
-```text
-Servidor OPC UA seguro escuchando en opc.tcp://0.0.0.0:4840/produccion/server/
+**Servidor PLC de línea (`4841`, con modelo XML completo, Companion Specs, RBAC y consola interactiva):**
+```bash
+python3 servers/plc_linea.py
 ```
+
+Endpoint del PLC: `opc.tcp://localhost:4841/plc/linea` (`Basic256Sha256` + `SignAndEncrypt`).  
+Comandos en consola del PLC: `r` (`RUNNING`), `p` (`PAUSED`), `s` (`STOPPED`), `e` (emergencia `ALARM` código `103`), `l` (alternar `TipoCajaLote`), `v` (ver variables), `q` (salir).
 
 ---
 
@@ -205,6 +210,7 @@ El script valida automáticamente los tres escenarios:
 - [x] Certificados X.509 de servidor y cliente (`certs/`)
 - [x] Servidor OPC UA seguro con `Basic256Sha256_SignAndEncrypt` y control de roles RBAC (`servers/server_seguro.py`)
 - [x] Pruebas automáticas de seguridad y roles (`servers/test_roles.py`)
-- [ ] Carga directa de `models/ProyectoOPCUA/proyectoopcua.xml` en el servidor seguro
-- [ ] Implementación del middleware e integración con **RobotStudio**
+- [x] Carga de `models/ProyectoOPCUA/proyectoopcua.xml` + Companion Specs en el servidor de PLC de línea (`servers/plc_linea.py`, puerto `4841`) con RBAC, `PararLinea`, `CompletarPale` y consola de control (validado en Prosys OPC UA Browser)
+- [ ] Servidor OPC UA de sensores y cinta transportadora (`CintaType`, puertos `4842`/`4843`)
+- [ ] Implementación del middleware (`4850`), panel de control (`ui/`) e integración con **RobotStudio**
 - [ ] Documentación final en `docs/`
