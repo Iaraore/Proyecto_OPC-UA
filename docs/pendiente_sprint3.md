@@ -7,27 +7,31 @@ Lista detallada de todo lo que queda por hacer según el documento **Sprint 3** 
 ## Bloque A: Servidores fuente (Python / `asyncua`)
 
 ### T2.4 – Servidor OPC UA de PLCs de línea (`servers/plc_linea.py`)
-Estado actual: estructura base creada, pero incompleta y con dos erratas antes de poder ejecutarse.
+Estado actual: **implementación completada**, pendiente únicamente preparar `pki/` local y validar en ejecución con cliente/Prosys.
 
-- [ ] **Corregir configuración inicial en `servers/plc_linea.py`:**
-  - [ ] Importar `CustomUserManager` desde `server_seguro` y pasarlo al instanciar el servidor: `Server(user_manager=CustomUserManager())`.
-  - [ ] Corregir la errata de la línea 16: cambiar `server.set.identity_tokens(...)` por `server.set_identity_tokens([ua.UserNameIdentityToken])`.
-- [ ] **Alinear valores iniciales con la especificación del Sprint 3:**
-  - [ ] Usar los estados acordados para `EstadoLinea`: `"RUNNING"`, `"PAUSED"`, `"STOPPED"`, `"ALARM"` (actualmente está inicializado como `"Ejecutando"`).
-  - [ ] Usar los códigos de alarma definidos para `CodigoAlarma` (`UInt16`): `0`, `101`, `102`, `103`.
-  - [ ] Asegurar que `TipoCajaLote` (`String`) sea escribible (`R/W`, e.g., `await tipo_caja_lote.set_writable()`).
-  - [ ] Mantener tipado estricto con `ua.Variant` en `UInt16` y `UInt32` para evitar errores `BadTypeMismatch`.
-- [ ] **Completar el método `parar_linea(parent, motivo, parada_emergencia)`:**
-  - [ ] Actualizar `EstadoLinea` (`"ALARM"` o `"STOPPED"` según `parada_emergencia`).
-  - [ ] Si `parada_emergencia` es `True`, activar `AlarmaActiva = True`, asignar `CodigoAlarma` (`ua.Variant(..., ua.VariantType.UInt16)`) y escribir `MensajeAlarma = motivo`.
-  - [ ] Devolver los dos argumentos de salida definidos en el XML: `(Exito: Boolean, Mensaje: String)`.
-  - [ ] Enlazar el método al nodo importado del XML con `server.link_method(metodo_parar, parar_linea)` (sin usar `add_method`).
-- [ ] **Arrancar el servidor y simular la evolución del PLC:**
-  - [ ] Abrir `async with server:` con bucle `while True:` y `await asyncio.sleep(...)`.
-  - [ ] Simular la evolución de `EstadoLinea`, `PalesCompletados` (`UInt32`), `PaleDisponible` (`Boolean`), `AlarmaActiva`, `CodigoAlarma` y `MensajeAlarma`.
-  - [ ] Añadir el punto de entrada `if __name__ == "__main__": asyncio.run(main())`.
-- [ ] **Probar `servers/plc_linea.py`:**
-  - [ ] Ejecutar desde la raíz del proyecto (`python3 servers/plc_linea.py`) y validar en Prosys OPC UA Browser / cliente Python en `opc.tcp://localhost:4841/plc/linea` (tanto con `operador` solo lectura como con `supervisor`).
+- [x] **Corregir configuración inicial en `servers/plc_linea.py`:**
+  - [x] Importar `CustomUserManager` desde `server_seguro` y pasarlo al instanciar el servidor: `Server(user_manager=CustomUserManager())`.
+  - [x] Corregir la errata de la línea 16: `server.set_identity_tokens([ua.UserNameIdentityToken])`.
+- [x] **Alinear valores iniciales con la especificación del Sprint 3:**
+  - [x] Usar los estados acordados para `EstadoLinea`: `"RUNNING"`, `"PAUSED"`, `"STOPPED"`, `"ALARM"` (inicializado en `"RUNNING"`).
+  - [x] Usar los códigos de alarma definidos para `CodigoAlarma` (`UInt16`): `0`, `101`, `102`, `103`.
+  - [x] Asegurar que `TipoCajaLote` (`String`) sea escribible (`await tipo_caja_lote.set_writable()`).
+  - [x] Mantener tipado estricto con `ua.Variant` en `UInt16` y `UInt32` para evitar errores `BadTypeMismatch`.
+- [x] **Completar el método `parar_linea(parent, motivo, parada_emergencia)`:**
+  - [x] Actualizar `EstadoLinea` (`"ALARM"` o `"STOPPED"` según `parada_emergencia`), `AlarmaActiva`, `CodigoAlarma` (`UInt16`) y `MensajeAlarma`.
+  - [x] Devolver los dos argumentos de salida definidos en el XML: `(Exito: Boolean, Mensaje: String)`.
+  - [x] Enlazar el método al nodo importado del XML con `server.link_method(metodo_parar, parar_linea)` (sin usar `add_method`).
+- [x] **Añadir método `CompletarPale` en `Linea1` (para integración con RobotStudio / Middleware):**
+  - [x] Registrado mediante `linea.add_method(idx, "CompletarPale", ...)`, sin argumentos de entrada y salida `(Exito: Boolean, PalesCompletados: UInt32, Mensaje: String)`.
+  - [x] Cuando `EstadoLinea == "RUNNING"`, incrementa `PalesCompletados` (`UInt32`), pone `PaleDisponible = False` y lo repone a `True` tras 3 s en segundo plano (`reponer_pale()`).
+- [x] **Arrancar el servidor y consola interactiva de control:**
+  - [x] Abrir `async with server:` con consola no bloqueante (`asyncio.to_thread(input, ...)`) para cambiar estado y simular anomalías en vivo: `r` (`RUNNING`, limpia alarma), `p` (`PAUSED`), `s` (`STOPPED`, código `101`), `e` (emergencia `ALARM`, `AlarmaActiva=True`, código `103`), `l` (alternar `TipoCajaLote`), `v` (ver variables) y `q` (salir).
+  - [x] Punto de entrada `if __name__ == "__main__": asyncio.run(main())`.
+- [ ] **Probar `servers/plc_linea.py` (siguiente paso inmediato):**
+  - [ ] Preparar la estructura local `pki/own/certs/` y `pki/own/private/` (certificados `.der` y claves `.pem`).
+  - [ ] Ejecutar desde la raíz del proyecto (`python3 servers/plc_linea.py`) y validar en Prosys OPC UA Browser / cliente Python en `opc.tcp://localhost:4841/plc/linea`:
+    - Con `operador`: lectura permitida; escritura de `TipoCajaLote` y llamadas a `CompletarPale` / `PararLinea` bloqueadas.
+    - Con `supervisor`: lectura, escritura de `TipoCajaLote` y ejecución de `CompletarPale` y `PararLinea` permitidas.
 
 ---
 
@@ -44,7 +48,7 @@ Estado actual: estructura base creada, pero incompleta y con dos erratas antes d
 
 ### T2.6 – Métodos OPC UA e inyección de anomalías
 - [ ] Implementar y verificar los métodos OPC UA con sus firmas exactas (`InputArguments` y `OutputArguments`):
-  - [ ] `PararLinea(Motivo, ParadaEmergencia) -> (Exito, Mensaje)` en `LineaProduccionType` (`servers/plc_linea.py`).
+  - [ ] `PararLinea(Motivo, ParadaEmergencia) -> (Exito, Mensaje)` en `LineaProduccionType` (`servers/plc_linea.py` — ya implementado, falta validar en ejecución).
   - [ ] `AjustarVelocidad(NuevaVelocidad) -> (Exito, VelocidadAplicada, Mensaje)` en `CintaType` (rango válido `0.1` a `2.0 m/s`).
   - [ ] `CambiarProgramaRobot(NombrePatron) -> (Exito, PatronAnterior, Mensaje)` en `RobotType` (o puente hacia el servidor del robot).
 - [ ] Añadir comandos sencillos por consola o teclas en los servidores Python para inyectar anomalías durante las pruebas:
