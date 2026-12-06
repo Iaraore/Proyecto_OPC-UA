@@ -66,32 +66,38 @@ Estado actual: **COMPLETADA Y VALIDADA** en Prosys OPC UA Browser (`opc.tcp://lo
 ## Bloque B: Middleware, Interfaz Gráfica y Documentación Preliminar
 
 ### T2.7 – Módulo cliente y suscripciones en tiempo real (`middleware/`)
-- [ ] Implementar el cliente OPC UA del middleware en Python (`asyncua`) con conexión simultánea a los servidores fuente (Robot/mock, PLC en `4841` y Cintas/Sensores en `4842`/`4843`).
-- [ ] Configurar suscripciones `DataChange` sobre las variables críticas de planta.
-- [ ] Implementar lógica de reconexión automática ante reinicios temporales de los servidores fuente.
-- [ ] Mantener una hora simulada sincronizada.
-- [ ] Mantener un registro histórico de series temporales (buffer en memoria y volcado a CSV) para alimentar los gráficos del panel de control.
+Estado actual: **COMPLETADA Y VALIDADA** (`middleware/opcua_clients.py`, `middleware/plant_state.py`, `middleware/config.json`).
+
+- [x] Implementar el cliente OPC UA del middleware en Python (`asyncua`) con conexión simultánea a los servidores fuente (Robot/mock en `4840`, PLC en `4841` y Cintas/Sensores en `4842`).
+- [x] Configurar suscripciones `DataChange` sobre las variables críticas de planta.
+- [x] Implementar lógica de reconexión automática ante reinicios temporales de los servidores fuente.
+- [x] Mantener una hora simulada sincronizada (`SimClock` / `HoraSimulada`).
+- [x] Mantener un registro histórico de series temporales (buffer circular en memoria `deque` y volcado continuo a `middleware/historico_produccion.csv`) para alimentar los gráficos del panel de control.
 
 ---
 
 ### T2.8 – Cálculo de rendimiento, detección de cuellos de botella y control bidireccional (`middleware/`)
-- [ ] Calcular de forma continua los KPIs de `SupervisionType`:
-  - [ ] `RendimientoCajasHora`
-  - [ ] `RendimientoPalesHora`
-  - [ ] `EficienciaLinea` (`0.0` a `100.0 %`)
-- [ ] Implementar las reglas de correlación temporal y detección de alertas según T1.1:
-  - [ ] **Inanición del robot (Starvation):** `EstadoRobot == "WAITING_BOX"` ininterrumpido `> 10 s` (aviso / `DEGRADED`) y `> 20 s` (alerta crítica / `BOTTLENECK`).
-  - [ ] **Saturación de la cinta (Blocking):** `NivelAcumulacion >= 75.0 %` (aviso / `DEGRADED`) y `>= 90.0 %` durante `> 5 s` (alerta crítica / `BOTTLENECK`).
-  - [ ] **Fallo o parada de línea:** `AlarmaActiva == True` o `EstadoLinea` en `"STOPPED"` / `"ALARM"`.
-- [ ] Actualizar `EstadoGlobalProduccion` (`OPTIMAL`, `DEGRADED`, `BOTTLENECK`, `STOPPED`).
-- [ ] Ejecutar acciones automáticas bidireccionales invocando `AjustarVelocidad()`, `PararLinea()` y `CambiarProgramaRobot()`.
+Estado actual: **COMPLETADA Y VALIDADA** (`middleware/analytics_control.py`, probado con `middleware/test_middleware.py`).
+
+- [x] Calcular de forma continua los KPIs de `SupervisionType`:
+  - [x] `RendimientoCajasHora`
+  - [x] `RendimientoPalesHora`
+  - [x] `EficienciaLinea` (`0.0` a `100.0 %`)
+- [x] Implementar las reglas de correlación temporal y detección de alertas según T1.1:
+  - [x] **Inanición del robot (Starvation):** `EstadoRobot == "WAITING_BOX"` ininterrumpido `> 10 s` (aviso / `DEGRADED`) y `> 20 s` (alerta crítica / `BOTTLENECK`).
+  - [x] **Saturación de la cinta (Blocking):** `NivelAcumulacion >= 75.0 %` (aviso / `DEGRADED`) y `>= 90.0 %` durante `> 5 s` (alerta crítica / `BOTTLENECK`).
+  - [x] **Fallo o parada de línea:** `AlarmaActiva == True` o `EstadoLinea` en `"STOPPED"` / `"ALARM"`.
+- [x] Actualizar `EstadoGlobalProduccion` (`OPTIMAL`, `DEGRADED`, `BOTTLENECK`, `STOPPED`).
+- [x] Ejecutar acciones automáticas bidireccionales invocando `AjustarVelocidad()`, `PararLinea()` y `CambiarProgramaRobot()`.
 
 ---
 
 ### T2.9 – Servidor OPC UA de supervisión y alarmas nativas (`middleware/`)
-- [ ] Levantar el servidor OPC UA del middleware en `opc.tcp://localhost:4850/middleware/supervision` importando el archivo XML NodeSet común (`http://upv.es/paletizacion`).
-- [ ] Exponer los nodos consolidados de `Supervision1` (`SupervisionType`), el estado de alerta/no alerta, la hora simulada y los valores procesados de planta.
-- [ ] Emitir **Eventos y Alarmas nativas OPC UA** con severidad y marca de tiempo ante cada anomalía.
+Estado actual: **COMPLETADA** (`middleware/supervision_server.py`, `middleware/middleware_supervision.py`; pendiente solo validación visual en Prosys OPC UA Browser).
+
+- [x] Levantar el servidor OPC UA del middleware en `opc.tcp://localhost:4850/middleware/supervision` importando el archivo XML NodeSet común (`http://upv.es/paletizacion`) y los 5 Companion Specs con seguridad `Basic256Sha256_SignAndEncrypt` + RBAC.
+- [x] Exponer los nodos consolidados de `Supervision1` (`SupervisionType`), el estado de alerta/no alerta (`AlertaActiva`, `NivelAlerta`, `CausaAlerta`), la hora simulada (`HoraSimulada`) y los valores procesados de planta (`Linea1`, `Cinta1`, `Robot1`).
+- [x] Emitir **Eventos y Alarmas nativas OPC UA** (`AlarmaProduccionEventType`) con severidad (`100` / `500` / `900`) y marca de tiempo ante cada anomalía.
 - [ ] Validar el árbol completo del servidor `4850` desde **Prosys OPC UA Browser**.
 
 ---
@@ -114,7 +120,7 @@ Estado actual: **COMPLETADA Y VALIDADA** en Prosys OPC UA Browser (`opc.tcp://lo
 
 ## Criterios de Aceptación (Definition of Done – Fase 2)
 - [ ] Los servidores fuente publican sus variables de paletización y ejecutan correctamente `PararLinea()`, `AjustarVelocidad()` y `CambiarProgramaRobot()`.
-- [ ] El middleware se conecta como cliente mediante suscripciones `DataChange`, calcula KPIs en tiempo real, detecta inanición/saturación y actúa automáticamente sobre los servidores fuente.
-- [ ] El servidor `opc.tcp://localhost:4850/middleware/supervision` expone los nodos de `SupervisionType`, emite alarmas nativas y es verificable en Prosys OPC UA Browser.
+- [x] El middleware se conecta como cliente mediante suscripciones `DataChange`, calcula KPIs en tiempo real, detecta inanición/saturación y actúa automáticamente sobre los servidores fuente.
+- [ ] El servidor `opc.tcp://localhost:4850/middleware/supervision` expone los nodos de `SupervisionType`, emite alarmas nativas y es verificable en Prosys OPC UA Browser *(implementado y verificado por cliente Python; pendiente solo captura visual en Prosys)*.
 - [ ] La interfaz gráfica muestra parámetros en tiempo real, hora simulada, estado visual de alerta/no alerta y gráficos históricos actualizados.
 - [ ] La documentación preliminar está subida en `/docs` y el Acta de Seguimiento del Sprint 3 preparada para subir tras la sesión del 7 de diciembre.

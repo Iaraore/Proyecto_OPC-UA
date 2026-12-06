@@ -65,7 +65,14 @@ Proyecto_OPC-UA/
 │   └── client_cert.der                 # Certificado del cliente  (CN=ClienteOPCUA, O=UPV)
 ├── docs/                               # Documentación técnica del proyecto
 │   └── pendiente_sprint3.md            # Checklist y estado detallado del Sprint 3
-├── middleware/                         # Capa intermedia de comunicación / integración
+├── middleware/                         # Middleware OPC UA de supervisión y control (T2.7–T2.9)
+│   ├── config.json                     # Endpoints, credenciales, umbrales y reloj simulado
+│   ├── middleware_supervision.py       # Punto de entrada principal (puerto 4850)
+│   ├── opcua_clients.py                # Clientes asyncua, suscripciones DataChange y reconexión
+│   ├── analytics_control.py            # KPIs, detección Starvation/Blocking y control bidireccional
+│   ├── supervision_server.py           # Servidor 4850 consolidado, RBAC y alarmas nativas OPC UA
+│   ├── plant_state.py                  # Estado compartido, reloj simulado, helpers Variant y CSV
+│   └── test_middleware.py              # Prueba de integración extremo a extremo (PLC + Cinta + MW)
 ├── models/                             # Modelos de información OPC UA (UaModeler)
 │   ├── companion_specs/                # Companion Specifications oficiales (NodeSet2 XML + .ua)
 │   │   ├── Opc.Ua.Di.NodeSet2.xml      # OPC 10000-100 — Devices (DI v1.05.0)
@@ -194,6 +201,17 @@ python3 servers/cinta_sensores.py
 Endpoint de la cinta: `opc.tcp://localhost:4842/cinta/sensores` (`Basic256Sha256` + `SignAndEncrypt`).  
 Comandos en consola de la cinta: `a` (atasco), `b` (bajada de velocidad a `0.2 m/s`), `f` (falta de cajas), `p` (parar/reanudar marcha), `n` (modo normal), `v` (ver variables), `q` (salir).
 
+**Middleware OPC UA de supervisión y control (`4850`, cliente multi-servidor + KPIs + control bidireccional + alarmas nativas + CSV):**
+```bash
+python3 middleware/middleware_supervision.py
+```
+
+Endpoint del middleware: `opc.tcp://localhost:4850/middleware/supervision` (`Basic256Sha256` + `SignAndEncrypt`).  
+Histórico CSV generado en `middleware/historico_produccion.csv`. Para ejecutar la prueba de integración automática (arranca PLC, cinta y middleware):
+```bash
+python3 middleware/test_middleware.py
+```
+
 ---
 
 ## 🧪 Pruebas de Seguridad y Roles
@@ -221,5 +239,6 @@ El script valida automáticamente los tres escenarios:
 - [x] Pruebas automáticas de seguridad y roles (`servers/test_roles.py`)
 - [x] Carga de `models/ProyectoOPCUA/proyectoopcua.xml` + Companion Specs (`DI`, `Machinery`, `PackML`) en el servidor de PLC de línea (`servers/plc_linea.py`, puerto `4841`) con RBAC, `PararLinea`, `CompletarPale` y consola de control (validado en Prosys OPC UA Browser)
 - [x] Servidor OPC UA de sensores y cinta transportadora (`servers/cinta_sensores.py`, puerto `4842`) con `CintaType`, Companion Spec `DI` (`DeviceHealth`), simulación física, `AjustarVelocidad` y consola de anomalías (validado en Prosys OPC UA Browser)
-- [ ] Implementación del middleware (`4850`), panel de control (`ui/`) e integración con **RobotStudio**
+- [x] Middleware OPC UA de supervisión y control (`middleware/middleware_supervision.py`, puerto `4850`): clientes con suscripciones `DataChange` y reconexión automática, reloj simulado, histórico CSV, KPIs, detección de *Starvation*/*Blocking*, control bidireccional (`AjustarVelocidad`, `PararLinea`, `CambiarProgramaRobot`) y alarmas nativas OPC UA
+- [ ] Panel de control (`ui/`) e integración con **RobotStudio**
 - [ ] Documentación final en `docs/`

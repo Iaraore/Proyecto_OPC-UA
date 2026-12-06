@@ -1,0 +1,61 @@
+{
+  "namespace_uri": "http://upv.es/paletizacion",
+  "pki": {
+    "server_cert": "pki/own/certs/server_cert.der",
+    "server_key": "pki/own/private/server_key.pem",
+    "client_cert": "pki/own/certs/client_cert.der",
+    "client_key": "pki/own/private/client_key.pem"
+  },
+  "middleware_server": {
+    "endpoint": "opc.tcp://localhost:4850/middleware/supervision",
+    "application_uri": "urn:upv:opcua:server",
+    "require_security": true,
+    "allow_no_security_fallback": false
+  },
+  "sources": {
+    "plc": {
+      "enabled": true,
+      "url": "opc.tcp://localhost:4841/plc/linea",
+      "security": true,
+      "username": "supervisor",
+      "password": "sup1234",
+      "object_name": "Linea1"
+    },
+    "cinta": {
+      "enabled": true,
+      "url": "opc.tcp://localhost:4842/cinta/sensores",
+      "security": true,
+      "username": "supervisor",
+      "password": "sup1234",
+      "object_name": "Cinta1"
+    },
+    "robot": {
+      "enabled": true,
+      "url": "opc.tcp://localhost:4840/robotstudio",
+      "security": false,
+      "username": "",
+      "password": "",
+      "object_name": "Robot1"
+    }
+  },
+  "simulation": {
+    "time_scale": 1.0,
+    "loop_interval_sec": 1.0,
+    "subscription_period_ms": 500,
+    "reconnect_interval_sec": 3.0,
+    "cajas_por_pale": 12,
+    "nominal_cajas_hora": 360.0
+  },
+  "thresholds": {
+    "starvation_warn_sec": 10.0,
+    "starvation_crit_sec": 20.0,
+    "blocking_warn_pct": 75.0,
+    "blocking_crit_pct": 90.0,
+    "blocking_crit_sec": 5.0,
+    "control_cooldown_sec": 6.0
+  },
+  "history": {
+    "memory_max_samples": 1000,
+    "csv_path": "middleware/historico_produccion.csv"
+  }
+}
