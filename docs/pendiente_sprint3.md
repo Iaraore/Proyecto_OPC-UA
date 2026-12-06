@@ -24,6 +24,9 @@ Estado actual: **COMPLETADA Y VALIDADA** en Prosys OPC UA Browser (`opc.tcp://lo
 - [x] **Añadir método `CompletarPale` en `Linea1` (para integración con RobotStudio / Middleware):**
   - [x] Registrado mediante `linea.add_method(idx, "CompletarPale", ...)`, sin argumentos de entrada y salida `(Exito: Boolean, PalesCompletados: UInt32, Mensaje: String)`.
   - [x] Cuando `EstadoLinea == "RUNNING"`, incrementa `PalesCompletados` (`UInt32`), pone `PaleDisponible = False` y lo repone a `True` tras 3 s en segundo plano (`reponer_pale()`).
+- [x] **Variables de Companion Specs (`DI`, `Machinery` y `PackML`) en `Linea1`:**
+  - [x] `Identification` (`DI` + `Machinery`): `Manufacturer`, `Model`, `SerialNumber`, `Location`.
+  - [x] `PackML`: `PackMLVersion`, `UnitModeCurrent` y `CurrentState` sincronizado automáticamente con `EstadoLinea` (`Execute` / `Held` / `Stopped` / `Aborted`).
 - [x] **Arrancar el servidor y consola interactiva de control:**
   - [x] Abrir `async with server:` con consola no bloqueante (`asyncio.to_thread(input, ...)`) para cambiar estado y simular anomalías en vivo: `r` (`RUNNING`, limpia alarma), `p` (`PAUSED`), `s` (`STOPPED`, código `101`), `e` (emergencia `ALARM`, `AlarmaActiva=True`, código `103`), `l` (alternar `TipoCajaLote`), `v` (ver variables) y `q` (salir).
   - [x] Punto de entrada `if __name__ == "__main__": asyncio.run(main())`.
@@ -34,27 +37,29 @@ Estado actual: **COMPLETADA Y VALIDADA** en Prosys OPC UA Browser (`opc.tcp://lo
 ---
 
 ### T2.5 – Servidor OPC UA de sensores y cintas transportadoras (Python / `asyncua`)
-- [ ] Crear el servidor de sensores y cinta en `servers/` cargando el modelo XML (`http://upv.es/paletizacion`) e instanciando `Cinta1` (`CintaType`) en los endpoints acordados (`4842` / `4843`).
-- [ ] Inicializar y simular la dinámica física simplificada de:
-  - [ ] `VelocidadActual` (`Double`, m/s)
-  - [ ] `EstadoMarcha` (`Boolean`)
-  - [ ] `SensorPresenciaToma` (`Boolean`)
-  - [ ] `NivelAcumulacion` (`Double`, `0.0`–`100.0 %`) acoplado al ritmo de avance de la cinta y extracción del robot.
-- [ ] Validar el servidor en Prosys OPC UA Browser.
+Estado actual: **COMPLETADA Y VALIDADA** en Prosys OPC UA Browser (`opc.tcp://localhost:4842/cinta/sensores`).
+
+- [x] Crear el servidor de sensores y cinta (`servers/cinta_sensores.py`) cargando los 5 Companion Specs + `proyectoopcua.xml` (`http://upv.es/paletizacion`) y gestionando `Cinta1` (`CintaType`) en `opc.tcp://localhost:4842/cinta/sensores` con `Basic256Sha256_SignAndEncrypt` y RBAC.
+- [x] Inicializar y simular la dinámica física simplificada en segundo plano (`simular_cinta()`) de:
+  - [x] `VelocidadActual` (`Double`, m/s)
+  - [x] `EstadoMarcha` (`Boolean`)
+  - [x] `NivelAcumulacion` (`Double`, `0.0`–`100.0 %`) acoplado al ritmo de avance de la cinta respecto a `1.0 m/s`. *(Nota: se omite deliberadamente la simulación de `SensorPresenciaToma` para no acoplarlo al robot).*
+- [x] Añadir variables de Companion Spec **`DI`** (`CintaType` hereda de `DI:ComponentType`): `Manufacturer`, `Model`, `SerialNumber` y `DeviceHealth` (`NORMAL` / `CHECK_FUNCTION` / `FAILURE`) sincronizado con el estado de la cinta.
+- [x] Validar el servidor en Prosys OPC UA Browser.
 
 ---
 
 ### T2.6 – Métodos OPC UA e inyección de anomalías
 - [ ] Implementar y verificar los métodos OPC UA con sus firmas exactas (`InputArguments` y `OutputArguments`):
   - [x] `PararLinea(Motivo, ParadaEmergencia) -> (Exito, Mensaje)` en `LineaProduccionType` (`servers/plc_linea.py`).
-  - [ ] `AjustarVelocidad(NuevaVelocidad) -> (Exito, VelocidadAplicada, Mensaje)` en `CintaType` (rango válido `0.1` a `2.0 m/s`).
+  - [x] `AjustarVelocidad(NuevaVelocidad) -> (Exito, VelocidadAplicada, Mensaje)` en `CintaType` (`servers/cinta_sensores.py`, rango válido `0.1` a `2.0 m/s`).
   - [ ] `CambiarProgramaRobot(NombrePatron) -> (Exito, PatronAnterior, Mensaje)` en `RobotType` (o puente hacia el servidor del robot).
 - [ ] Añadir comandos sencillos por consola o teclas en los servidores Python para inyectar anomalías durante las pruebas:
-  - [ ] Atasco en cinta
-  - [ ] Bajada de velocidad
-  - [ ] Falta de cajas
+  - [x] Atasco en cinta (`a` en `servers/cinta_sensores.py`)
+  - [x] Bajada de velocidad (`b` en `servers/cinta_sensores.py`)
+  - [x] Falta de cajas (`f` en `servers/cinta_sensores.py`)
   - [ ] Fallo de robot
-  - [ ] Cambio de `TipoCajaLote`
+  - [x] Cambio de `TipoCajaLote` (`l` en `servers/plc_linea.py`)
 
 ---
 

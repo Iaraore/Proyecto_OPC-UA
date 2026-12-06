@@ -79,7 +79,8 @@ Proyecto_OPC-UA/
 │       └── proyectoopcua.xml           # Exportación estándar UANodeSet2 (XML)
 ├── robotstudio/                        # Recursos y proyecto de simulación ABB RobotStudio
 ├── servers/                            # Implementación de servidores OPC UA y tests
-│   ├── plc_linea.py                    # Servidor OPC UA del PLC de línea (puerto 4841, XML + RBAC + consola CLI)
+│   ├── cinta_sensores.py               # Servidor OPC UA de cinta y sensores (puerto 4842, XML + DI + RBAC + CLI)
+│   ├── plc_linea.py                    # Servidor OPC UA del PLC de línea (puerto 4841, XML + PackML/DI/Machinery + RBAC + CLI)
 │   ├── server_seguro.py                # Servidor OPC UA base seguro con RBAC (asyncua)
 │   └── test_roles.py                   # Suite de pruebas de seguridad y permisos por rol
 └── README.md
@@ -177,13 +178,21 @@ pki/
 python3 servers/server_seguro.py
 ```
 
-**Servidor PLC de línea (`4841`, con modelo XML completo, Companion Specs, RBAC y consola interactiva):**
+**Servidor PLC de línea (`4841`, con modelo XML completo, Companion Specs `DI`/`Machinery`/`PackML`, RBAC y consola interactiva):**
 ```bash
 python3 servers/plc_linea.py
 ```
 
 Endpoint del PLC: `opc.tcp://localhost:4841/plc/linea` (`Basic256Sha256` + `SignAndEncrypt`).  
 Comandos en consola del PLC: `r` (`RUNNING`), `p` (`PAUSED`), `s` (`STOPPED`), `e` (emergencia `ALARM` código `103`), `l` (alternar `TipoCajaLote`), `v` (ver variables), `q` (salir).
+
+**Servidor de cinta y sensores (`4842`, con modelo XML completo, Companion Spec `DI`, simulación física, `AjustarVelocidad` y consola de anomalías):**
+```bash
+python3 servers/cinta_sensores.py
+```
+
+Endpoint de la cinta: `opc.tcp://localhost:4842/cinta/sensores` (`Basic256Sha256` + `SignAndEncrypt`).  
+Comandos en consola de la cinta: `a` (atasco), `b` (bajada de velocidad a `0.2 m/s`), `f` (falta de cajas), `p` (parar/reanudar marcha), `n` (modo normal), `v` (ver variables), `q` (salir).
 
 ---
 
@@ -210,7 +219,7 @@ El script valida automáticamente los tres escenarios:
 - [x] Certificados X.509 de servidor y cliente (`certs/`)
 - [x] Servidor OPC UA seguro con `Basic256Sha256_SignAndEncrypt` y control de roles RBAC (`servers/server_seguro.py`)
 - [x] Pruebas automáticas de seguridad y roles (`servers/test_roles.py`)
-- [x] Carga de `models/ProyectoOPCUA/proyectoopcua.xml` + Companion Specs en el servidor de PLC de línea (`servers/plc_linea.py`, puerto `4841`) con RBAC, `PararLinea`, `CompletarPale` y consola de control (validado en Prosys OPC UA Browser)
-- [ ] Servidor OPC UA de sensores y cinta transportadora (`CintaType`, puertos `4842`/`4843`)
+- [x] Carga de `models/ProyectoOPCUA/proyectoopcua.xml` + Companion Specs (`DI`, `Machinery`, `PackML`) en el servidor de PLC de línea (`servers/plc_linea.py`, puerto `4841`) con RBAC, `PararLinea`, `CompletarPale` y consola de control (validado en Prosys OPC UA Browser)
+- [x] Servidor OPC UA de sensores y cinta transportadora (`servers/cinta_sensores.py`, puerto `4842`) con `CintaType`, Companion Spec `DI` (`DeviceHealth`), simulación física, `AjustarVelocidad` y consola de anomalías (validado en Prosys OPC UA Browser)
 - [ ] Implementación del middleware (`4850`), panel de control (`ui/`) e integración con **RobotStudio**
 - [ ] Documentación final en `docs/`
