@@ -2,6 +2,12 @@ import asyncio
 from asyncua import Server, ua, uamethod
 from server_seguro import OperadorSoloLecturaRuleset, CustomUserManager
 
+PACKML_STATES = {
+    "RUNNING": "Execute",
+    "PAUSED": "Held",
+    "STOPPED": "Stopped",
+    "ALARM": "Aborted",
+}
 
 async def main():
 
@@ -32,6 +38,11 @@ async def main():
     idx = await server.get_namespace_index("http://upv.es/paletizacion")
     linea = await server.nodes.objects.get_child([f"{idx}:Linea1"])
 
+    #Indices de los Companion Specs
+    idx_di = await server.get_namespace_index("http://opcfoundation.org/UA/DI/")
+    idx_mach = await server.get_namespace_index("http://opcfoundation.org/UA/Machinery/")         
+    idx_packml = await server.get_namespace_index("http://opcfoundation.org/UA/PackML/")
+
     #Recogemos las variables de la linea y las inicializamos
     estado_linea = await linea.get_child([f"{idx}:EstadoLinea"]) 
     pales_completados = await linea.get_child([f"{idx}:PalesCompletados"])
@@ -39,8 +50,24 @@ async def main():
     tipo_caja_lote = await linea.get_child([f"{idx}:TipoCajaLote"])
     alarma_activa = await linea.get_child([f"{idx}:AlarmaActiva"])
     codigo_alarma = await linea.get_child([f"{idx}:CodigoAlarma"])
-    mensaje_alarma = await linea.get_child([f"{idx}:MensajeAlarma"]) 
+    mensaje_alarma = await linea.get_child([f"{idx}:MensajeAlarma"])
 
+    #Variables de identificación de la línea
+    ident = await linea.add_object(idx_di, "Identification")
+    await ident.add_property(idx_di, "Manufacturer", ua.LocalizedText("UPV - Entornos Operativos"))
+    await ident.add_property(idx_di, "Model", ua.LocalizedText("PLC-Linea-Paletizacion"))         
+    await ident.add_property(idx_di, "SerialNumber", "UPV-PLC-001")
+    await ident.add_property(idx_mach, "Location", "Celda Paletizacion - Linea 1") 
+
+    await linea.add_property(idx_packml, "PackMLVersion", "1.01")
+    packml_state = await linea.add_variable(idx_packml, "CurrentState", ua.LocalizedText("Execute"))
+    await linea.add_variable(idx_packml, "UnitModeCurrent", ua.LocalizedText("Production"))
+
+    async def set_estado_linea(nuevo_estado):
+        await estado_linea.write_value(nuevo_estado)
+        await packml_state.write_value(ua.LocalizedText(PACKML_STATES[nuevo_estado]))
+
+    #Damos valores iniciales a las variables de la línea
     await estado_linea.write_value("RUNNING")
     await pales_completados.write_value(ua.Variant(0, ua.VariantType.UInt32))
     await pale_disponible.write_value(True)
@@ -57,12 +84,12 @@ async def main():
     @uamethod
     async def parar_linea(parent, motivo, parada_emergencia):
         if parada_emergencia:
-            await estado_linea.write_value("ALARM")
+            await set_estado_linea("ALARM")
             await alarma_activa.write_value(True)
             await codigo_alarma.write_value(ua.Variant(103, ua.VariantType.UInt16)) 
             await mensaje_alarma.write_value("Parada de emergencia activada")
         else:
-            await estado_linea.write_value("STOPPED")
+            await set_estado_linea("STOPPED")
             await alarma_activa.write_value(False)
             await codigo_alarma.write_value(ua.Variant(101, ua.VariantType.UInt16)) 
             await mensaje_alarma.write_value("Parada normal de la línea")
@@ -128,22 +155,22 @@ async def main():
                 continue
 
             if cmd == "r":
-                await estado_linea.write_value("RUNNING")
+                await set_estado_linea("RUNNING")
                 await alarma_activa.write_value(False)
                 await codigo_alarma.write_value(ua.Variant(0, ua.VariantType.UInt16))
                 await mensaje_alarma.write_value("")
                 print("-> Línea en RUNNING (alarma limpiada).")
             elif cmd == "p":
-                await estado_linea.write_value("PAUSED")
+                await set_estado_linea("PAUSED")
                 print("-> Línea en PAUSED.")
             elif cmd == "s":
-                await estado_linea.write_value("STOPPED")
+                await set_estado_linea("STOPPED")
                 await alarma_activa.write_value(False)
                 await codigo_alarma.write_value(ua.Variant(101, ua.VariantType.UInt16))
                 await mensaje_alarma.write_value("Parada normal desde consola")
                 print("-> Línea en STOPPED (código 101).")
             elif cmd == "e":
-                await estado_linea.write_value("ALARM")
+                await set_estado_linea("ALARM")
                 await alarma_activa.write_value(True)
                 await codigo_alarma.write_value(ua.Variant(103, ua.VariantType.UInt16))
                 await mensaje_alarma.write_value("Parada de emergencia activada desde consola")
