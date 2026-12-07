@@ -103,11 +103,12 @@ Estado actual: **COMPLETADA** (`middleware/supervision_server.py`, `middleware/m
 ---
 
 ### T2.10 – Interfaz gráfica de monitorización / Panel de Control (`ui/`)
-- [ ] Desarrollar una interfaz gráfica ligera en **proceso independiente** (por ejemplo, Streamlit o Flask + Chart.js) conectada como cliente OPC UA al puerto `4850` (evitando mezclarla en el mismo bucle `asyncio` del middleware).
-- [ ] Implementar los 3 requisitos clave de visualización:
-  - [ ] **Datos en tiempo real:** parámetros de robot, cinta, PLC, KPIs (`RendimientoCajasHora`, `RendimientoPalesHora`, `EficienciaLinea`) y reloj/hora simulada.
-  - [ ] **Indicador visual de alerta / no alerta:** banner o semáforo por color (`OPTIMAL` verde, `DEGRADED` ámbar, `BOTTLENECK` / `STOPPED` rojo) indicando la causa exacta de la alerta.
-  - [ ] **Gráficos históricos:** evolución temporal en vivo de `NivelAcumulacion`, `VelocidadActual`, `RendimientoCajasHora` y `CajasPaletizadas`.
+Estado actual: **implementada y validada localmente contra el servidor 4850 con certificados locales; la prueba en vivo cubrió PLC y cinta. RobotStudio/mock no estaba activo en esta prueba.**
+
+- [x] Desarrollar una interfaz ligera en proceso independiente (Streamlit), conectada como cliente OPC UA seguro al puerto 4850.
+- [x] **Datos en tiempo real:** parámetros del robot, cinta, PLC, KPIs y hora simulada.
+- [x] **Indicador visual de alerta / no alerta:** colores para OPTIMAL, DEGRADED, BOTTLENECK y STOPPED, con la causa publicada por el middleware.
+- [x] **Gráficos históricos:** evolución de acumulación, velocidad, cajas por hora y cajas paletizadas; descarga CSV.
 
 ---
 
