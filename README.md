@@ -28,30 +28,30 @@
 ## 🏗️ Arquitectura General
 
 ```mermaid
-flowchart LR
-    subgraph Cliente["👤 Clientes OPC UA"]
+flowchart TB
+    subgraph Supervision["👁️ Capa de Supervisión (Clientes OPC UA)"]
         OP["Operador (Solo lectura)"]
         SUP["Supervisor (Lectura / Escritura / Métodos)"]
-        TEST["test_roles.py / Prosys / UaExpert"]
+        CLI["Prosys OPC UA Browser / test_middleware.py / ui/"]
     end
 
-    subgraph Seguridad["🔐 Capa de Seguridad"]
-        TLS["Basic256Sha256 - SignAndEncrypt"]
-        AUTH["UserNameIdentityToken + Certificados X.509"]
-        RBAC["OperadorSoloLecturaRuleset"]
+    subgraph Middleware["🧠 Middleware OPC UA — Puerto 4850 (middleware_supervision.py)"]
+        SRV4850["Servidor Consolidado + RBAC + Basic256Sha256\n(Supervision1, Linea1, Cinta1, Robot1 + Alarmas Nativas)"]
+        ENG["Motor Analítico y Control Bidireccional\n(KPIs, Starvation/Blocking, Reloj Simulado, CSV)"]
+        CLIMW["Clientes DataChange + Reconexión Automática"]
+        SRV4850 <--> ENG <--> CLIMW
     end
 
-    subgraph Servidor["🖥️ Servidor OPC UA (asyncua)"]
-        MODEL["Modelo de Información\nhttp://upv.es/paletizacion"]
-        SRV["server_seguro.py"]
+    subgraph Planta["🏭 Servidores Fuente (Capa de Planta)"]
+        PLC["PLC de Línea — 4841\n(plc_linea.py | PackML/DI/Machinery)"]
+        CINTA["Cinta y Sensores — 4842\n(cinta_sensores.py | DI)"]
+        ROBOT["ABB RobotStudio — 4840\n(Robot1 | Robotics)"]
     end
 
-    subgraph Planta["🤖 Planta / Simulación"]
-        MW["Middleware"]
-        RS["RobotStudio"]
-    end
-
-    Cliente --> Seguridad --> Servidor --> Planta
+    Supervision <-->|"Basic256Sha256 + RBAC"| SRV4850
+    CLIMW <-->|"DataChange / PararLinea"| PLC
+    CLIMW <-->|"DataChange / AjustarVelocidad"| CINTA
+    CLIMW <-->|"DataChange / CambiarProgramaRobot"| ROBOT
 ```
 
 ---
