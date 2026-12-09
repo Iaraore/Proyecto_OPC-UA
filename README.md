@@ -90,6 +90,10 @@ Proyecto_OPC-UA/
 │   ├── plc_linea.py                    # Servidor OPC UA del PLC de línea (puerto 4841, XML + PackML/DI/Machinery + RBAC + CLI)
 │   ├── server_seguro.py                # Servidor OPC UA base seguro con RBAC (asyncua)
 │   └── test_roles.py                   # Suite de pruebas de seguridad y permisos por rol
+├── ui/                                 # Panel de control T2.10 (Streamlit)
+│   ├── app.py                          # Cliente OPC UA seguro + monitorización e históricos
+│   ├── requirements.txt                # Dependencias del panel
+│   └── README.md                       # Guía de arranque
 └── README.md
 ```
 
@@ -240,5 +244,6 @@ El script valida automáticamente los tres escenarios:
 - [x] Carga de `models/ProyectoOPCUA/proyectoopcua.xml` + Companion Specs (`DI`, `Machinery`, `PackML`) en el servidor de PLC de línea (`servers/plc_linea.py`, puerto `4841`) con RBAC, `PararLinea`, `CompletarPale` y consola de control (validado en Prosys OPC UA Browser)
 - [x] Servidor OPC UA de sensores y cinta transportadora (`servers/cinta_sensores.py`, puerto `4842`) con `CintaType`, Companion Spec `DI` (`DeviceHealth`), simulación física, `AjustarVelocidad` y consola de anomalías (validado en Prosys OPC UA Browser)
 - [x] Middleware OPC UA de supervisión y control (`middleware/middleware_supervision.py`, puerto `4850`): clientes con suscripciones `DataChange` y reconexión automática, reloj simulado, histórico CSV, KPIs, detección de *Starvation*/*Blocking*, control bidireccional (`AjustarVelocidad`, `PararLinea`, `CambiarProgramaRobot`) y alarmas nativas OPC UA
-- [ ] Panel de control (`ui/`) e integración con **RobotStudio**
+- [x] Panel de control (ui/) implementado y conectado localmente al middleware; robot pendiente de RobotStudio/mock
+- [ ] Integración con **RobotStudio**
 - [ ] Documentación final en `docs/`

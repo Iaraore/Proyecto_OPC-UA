@@ -3,4 +3,5 @@ pki
 pki/
 *.pem
 __pycache__/
+.venv/
 *.pyc
