@@ -5,3 +5,4 @@ pki/
 __pycache__/
 .venv/
 *.pyc
+*.sqlite

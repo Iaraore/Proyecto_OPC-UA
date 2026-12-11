@@ -1,30 +1,32 @@
 import asyncio
 from asyncua import Server, ua, uamethod
 from server_seguro import OperadorSoloLecturaRuleset, CustomUserManager
+from alarms_history import (
+    activar_historico,
+    configurar_storage_historico,
+    crear_emisor_alarma_ac,
+    emitir_alarma_ac,
+)
 
-PACKML_STATES = {
-    "RUNNING": "Execute",
-    "PAUSED": "Held",
-    "STOPPED": "Stopped",
-    "ALARM": "Aborted",
-}
 
 async def main():
-
     server = Server(user_manager=CustomUserManager())
     await server.init()
 
-    server.set_endpoint("opc.tcp://localhost:4841/plc/linea")
+    # Almacenamiento SQLite para el Histórico nativo OPC UA
+    configurar_storage_historico(server, "servers/history_plc.sqlite")
 
+    server.set_endpoint("opc.tcp://localhost:4841/plc/linea")
     await server.set_application_uri("urn:upv:opcua:server")
     await server.load_certificate("pki/own/certs/server_cert.der")
     await server.load_private_key("pki/own/private/server_key.pem")
-    server.set_security_policy([ua.SecurityPolicyType.Basic256Sha256_SignAndEncrypt],         
-      permission_ruleset=OperadorSoloLecturaRuleset())
+    server.set_security_policy(
+        [ua.SecurityPolicyType.Basic256Sha256_SignAndEncrypt],
+        permission_ruleset=OperadorSoloLecturaRuleset(),
+    )
     server.set_identity_tokens([ua.UserNameIdentityToken])
 
-    #Companion Specs
-    for spec in [ 
+    for spec in [
         "models/companion_specs/Opc.Ua.Di.NodeSet2.xml",
         "models/companion_specs/Opc.Ua.IA.NodeSet2.xml",
         "models/companion_specs/Opc.Ua.Machinery.NodeSet2.xml",
@@ -32,94 +34,99 @@ async def main():
         "models/companion_specs/Opc.Ua.PackML.NodeSet2.xml",
     ]:
         await server.import_xml(spec, strict_mode=False)
-  
-    await server.import_xml("models/ProyectoOPCUA/proyectoopcua.xml", strict_mode=False) 
+
+    await server.import_xml("models/ProyectoOPCUA/proyectoopcua.xml", strict_mode=False)
 
     idx = await server.get_namespace_index("http://upv.es/paletizacion")
-    linea = await server.nodes.objects.get_child([f"{idx}:Linea1"])
-
-    #Indices de los Companion Specs
     idx_di = await server.get_namespace_index("http://opcfoundation.org/UA/DI/")
-    idx_mach = await server.get_namespace_index("http://opcfoundation.org/UA/Machinery/")         
+    idx_mach = await server.get_namespace_index("http://opcfoundation.org/UA/Machinery/")
     idx_packml = await server.get_namespace_index("http://opcfoundation.org/UA/PackML/")
 
-    #Recogemos las variables de la linea y las inicializamos
-    estado_linea = await linea.get_child([f"{idx}:EstadoLinea"]) 
-    pales_completados = await linea.get_child([f"{idx}:PalesCompletados"])
-    pale_disponible = await linea.get_child([f"{idx}:PaleDisponible"]) 
-    tipo_caja_lote = await linea.get_child([f"{idx}:TipoCajaLote"])
-    alarma_activa = await linea.get_child([f"{idx}:AlarmaActiva"])
-    codigo_alarma = await linea.get_child([f"{idx}:CodigoAlarma"])
-    mensaje_alarma = await linea.get_child([f"{idx}:MensajeAlarma"])
+    linea = await server.nodes.objects.get_child([f"{idx}:Linea1"])
 
-    #Variables de identificación de la línea
+    pale_disponible = await linea.get_child([f"{idx}:PaleDisponible"])
+    tipo_caja_lote = await linea.get_child([f"{idx}:TipoCajaLote"])
+
+    await pale_disponible.write_value(True)
+    await tipo_caja_lote.write_value("Caja_Tipo_A")
+    await tipo_caja_lote.set_writable()
+
     ident = await linea.add_object(idx_di, "Identification")
     await ident.add_property(idx_di, "Manufacturer", ua.LocalizedText("UPV - Entornos Operativos"))
-    await ident.add_property(idx_di, "Model", ua.LocalizedText("PLC-Linea-Paletizacion"))         
+    await ident.add_property(idx_di, "Model", ua.LocalizedText("PLC-Linea-Paletizacion"))
     await ident.add_property(idx_di, "SerialNumber", "UPV-PLC-001")
-    await ident.add_property(idx_mach, "Location", "Celda Paletizacion - Linea 1") 
+    await ident.add_property(idx_mach, "Location", "Celda Paletizacion - Linea 1")
+    device_health = await linea.add_variable(idx_di, "DeviceHealth", "NORMAL")
 
     await linea.add_property(idx_packml, "PackMLVersion", "1.01")
-    packml_state = await linea.add_variable(idx_packml, "CurrentState", ua.LocalizedText("Execute"))
     await linea.add_variable(idx_packml, "UnitModeCurrent", ua.LocalizedText("Production"))
+    packml_state = await linea.add_variable(idx_packml, "CurrentState", ua.LocalizedText("Execute"))
+    prod_processed_count = await linea.add_variable(
+        idx_packml, "ProdProcessedCount", ua.Variant(0, ua.VariantType.UInt32)
+    )
+    stop_reason = await linea.add_variable(idx_packml, "StopReason", "")
 
-    async def set_estado_linea(nuevo_estado):
-        await estado_linea.write_value(nuevo_estado)
-        await packml_state.write_value(ua.LocalizedText(PACKML_STATES[nuevo_estado]))
+    evgen = await crear_emisor_alarma_ac(server, linea)
 
-    #Damos valores iniciales a las variables de la línea
-    await estado_linea.write_value("RUNNING")
-    await pales_completados.write_value(ua.Variant(0, ua.VariantType.UInt32))
-    await pale_disponible.write_value(True)
-    await tipo_caja_lote.write_value("Caja_Tipo_A") 
-    await alarma_activa.write_value(False)
-    await codigo_alarma.write_value(ua.Variant(0, ua.VariantType.UInt16)) 
-    await mensaje_alarma.write_value("")
+    async def set_estado_packml(nuevo_estado: str, salud: str = "NORMAL", motivo: str = ""):
+        await packml_state.write_value(ua.LocalizedText(nuevo_estado))
+        await device_health.write_value(salud)
+        await stop_reason.write_value(motivo)
 
-    await tipo_caja_lote.set_writable() # Para que se pueda escribir desde el cliente OPC UA
-
-    #Registramos el método de parada de la línea
     metodo_parar = await linea.get_child([f"{idx}:PararLinea"])
 
     @uamethod
     async def parar_linea(parent, motivo, parada_emergencia):
         if parada_emergencia:
-            await set_estado_linea("ALARM")
-            await alarma_activa.write_value(True)
-            await codigo_alarma.write_value(ua.Variant(103, ua.VariantType.UInt16)) 
-            await mensaje_alarma.write_value("Parada de emergencia activada")
+            await set_estado_packml("Aborted", "FAILURE", str(motivo))
+            await emitir_alarma_ac(
+                evgen,
+                source_name="Linea1",
+                condition_name="ParadaEmergencia",
+                message=f"Parada de emergencia activada: {motivo}",
+                severity=900,
+                active=True,
+            )
         else:
-            await set_estado_linea("STOPPED")
-            await alarma_activa.write_value(False)
-            await codigo_alarma.write_value(ua.Variant(101, ua.VariantType.UInt16)) 
-            await mensaje_alarma.write_value("Parada normal de la línea")
+            await set_estado_packml("Stopped", "CHECK_FUNCTION", str(motivo))
+            await emitir_alarma_ac(
+                evgen,
+                source_name="Linea1",
+                condition_name="ParadaLinea",
+                message=f"Parada normal de línea: {motivo}",
+                severity=500,
+                active=True,
+            )
 
-        return  [
-        ua.Variant(True, ua.VariantType.Boolean),
-        ua.Variant(f"Línea detenida: {motivo}", ua.VariantType.String),
-        ]                 
-    server.link_method(metodo_parar, parar_linea) #Linkeamos el método de parada con la función parar_linea
+        return [
+            ua.Variant(True, ua.VariantType.Boolean),
+            ua.Variant(f"Línea detenida: {motivo}", ua.VariantType.String),
+        ]
 
+    server.link_method(metodo_parar, parar_linea)
+
+    # Método CompletarPale (incrementa PackML:ProdProcessedCount y simula cambio de palé)
     async def reponer_pale():
         await asyncio.sleep(3)
-        if await estado_linea.read_value() == "RUNNING":
+        estado_actual = (await packml_state.read_value()).Text
+        if estado_actual == "Execute":
             await pale_disponible.write_value(True)
 
     @uamethod
     async def completar_pale(parent):
-        estado = await estado_linea.read_value()
-        total_actual = await pales_completados.read_value()
+        estado_actual = (await packml_state.read_value()).Text
+        total_actual = await prod_processed_count.read_value()
 
-        if estado != "RUNNING":
+        if estado_actual != "Execute":
             return [
                 ua.Variant(False, ua.VariantType.Boolean),
                 ua.Variant(total_actual, ua.VariantType.UInt32),
-                ua.Variant(f"No se puede completar palé: línea en estado {estado}", ua.VariantType.String),
+                ua.Variant(f"No se puede completar palé: estado PackML={estado_actual}", ua.VariantType.String),
             ]
 
         nuevo_total = total_actual + 1
         await pale_disponible.write_value(False)
-        await pales_completados.write_value(ua.Variant(nuevo_total, ua.VariantType.UInt32))
+        await prod_processed_count.write_value(ua.Variant(nuevo_total, ua.VariantType.UInt32))
         asyncio.create_task(reponer_pale())
 
         return [
@@ -138,15 +145,22 @@ async def main():
 
     print("Servidor OPC UA PLC de línea escuchando en opc.tcp://localhost:4841/plc/linea")
     print("Comandos disponibles:")
-    print("  r  -> Estado RUNNING (reanudar y limpiar alarma)")
-    print("  p  -> Estado PAUSED")
-    print("  s  -> Estado STOPPED (parada normal)")
-    print("  e  -> Activar EMERGENCIA (estado ALARM, código 103)")
-    print("  l  -> Cambiar TipoCajaLote (alterna Caja_Tipo_A / Caja_Tipo_B)")
-    print("  v  -> Ver estado actual de las variables")
-    print("  q  -> Salir")
+    print("  r -> PackML Execute (reanudar y limpiar alarma A&C)")
+    print("  p -> PackML Held (pausar)")
+    print("  s -> PackML Stopped (parada normal + aviso A&C)")
+    print("  e -> PackML Aborted (EMERGENCIA + alarma crítica A&C)")
+    print("  l -> Cambiar TipoCajaLote (alterna Caja_Tipo_A / Caja_Tipo_B)")
+    print("  v -> Ver estado actual de las variables")
+    print("  q -> Salir")
 
     async with server:
+        # Activar histórico de datos y eventos (siempre DENTRO de async with server)
+        await activar_historico(
+            server,
+            linea,
+            [packml_state, prod_processed_count, device_health, pale_disponible, tipo_caja_lote],
+        )
+
         while True:
             try:
                 cmd = (await asyncio.to_thread(input, "\nPLC> ")).strip().lower()
@@ -155,46 +169,63 @@ async def main():
                 continue
 
             if cmd == "r":
-                await set_estado_linea("RUNNING")
-                await alarma_activa.write_value(False)
-                await codigo_alarma.write_value(ua.Variant(0, ua.VariantType.UInt16))
-                await mensaje_alarma.write_value("")
-                print("-> Línea en RUNNING (alarma limpiada).")
+                await set_estado_packml("Execute", "NORMAL", "")
+                await emitir_alarma_ac(
+                    evgen,
+                    source_name="Linea1",
+                    condition_name="ParadaEmergencia",
+                    message="Línea reanudada (PackML Execute). Alarma limpiada.",
+                    severity=100,
+                    active=False,
+                    acked=True,
+                )
+                print("-> Línea en Execute (alarma A&C limpiada).")
             elif cmd == "p":
-                await set_estado_linea("PAUSED")
-                print("-> Línea en PAUSED.")
+                await set_estado_packml("Held", "CHECK_FUNCTION", "Pausa manual desde consola")
+                print("-> Línea en Held (pausada).")
             elif cmd == "s":
-                await set_estado_linea("STOPPED")
-                await alarma_activa.write_value(False)
-                await codigo_alarma.write_value(ua.Variant(101, ua.VariantType.UInt16))
-                await mensaje_alarma.write_value("Parada normal desde consola")
-                print("-> Línea en STOPPED (código 101).")
+                await set_estado_packml("Stopped", "CHECK_FUNCTION", "Parada normal desde consola")
+                await emitir_alarma_ac(
+                    evgen,
+                    source_name="Linea1",
+                    condition_name="ParadaLinea",
+                    message="Parada normal desde consola",
+                    severity=500,
+                    active=True,
+                )
+                print("-> Línea en Stopped (aviso A&C emitido).")
             elif cmd == "e":
-                await set_estado_linea("ALARM")
-                await alarma_activa.write_value(True)
-                await codigo_alarma.write_value(ua.Variant(103, ua.VariantType.UInt16))
-                await mensaje_alarma.write_value("Parada de emergencia activada desde consola")
-                print("-> EMERGENCIA activada (ALARM, AlarmaActiva=True, código 103).")
+                await set_estado_packml("Aborted", "FAILURE", "Parada de emergencia desde consola")
+                await emitir_alarma_ac(
+                    evgen,
+                    source_name="Linea1",
+                    condition_name="ParadaEmergencia",
+                    message="Parada de emergencia activada desde consola",
+                    severity=900,
+                    active=True,
+                )
+                print("-> EMERGENCIA activada (Aborted + alarma crítica A&C).")
             elif cmd == "l":
                 actual = await tipo_caja_lote.read_value()
                 nuevo = "Caja_Tipo_B" if actual == "Caja_Tipo_A" else "Caja_Tipo_A"
                 await tipo_caja_lote.write_value(nuevo)
                 print(f"-> TipoCajaLote cambiado a {nuevo}.")
             elif cmd == "v":
+                estado_txt = (await packml_state.read_value()).Text
                 print(
-                    f"EstadoLinea={await estado_linea.read_value()} | "
-                    f"PalesCompletados={await pales_completados.read_value()} | "
+                    f"CurrentState(PackML)={estado_txt} | "
+                    f"ProdProcessedCount={await prod_processed_count.read_value()} | "
+                    f"DeviceHealth={await device_health.read_value()} | "
                     f"PaleDisponible={await pale_disponible.read_value()} | "
                     f"TipoCajaLote={await tipo_caja_lote.read_value()} | "
-                    f"AlarmaActiva={await alarma_activa.read_value()} | "
-                    f"CodigoAlarma={await codigo_alarma.read_value()} | "
-                    f"MensajeAlarma='{await mensaje_alarma.read_value()}'"
+                    f"StopReason='{await stop_reason.read_value()}'"
                 )
             elif cmd == "q":
                 print("Cerrando servidor PLC...")
                 break
             elif cmd != "":
                 print("Comando no reconocido. Usa: r, p, s, e, l, v, q")
+
 
 if __name__ == "__main__":
     asyncio.run(main())
