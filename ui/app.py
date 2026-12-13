@@ -54,6 +54,7 @@ NODES = {
     "posicion_robot": ("Robot1", "ActualPosition", ROBOTICS_NS),
     "categoria_robot": ("Robot1", "MotionDeviceCategory", ROBOTICS_NS),
     "robot_en_control": ("Robot1", "InControl", ROBOTICS_NS),
+    "salud_robot": ("Robot1", "DeviceHealth", DI_NS),
     "patron_activo": ("Robot1", "PatronActivo", PROJECT_NS),
 }
 OBJECTS = ("Supervision1", "Linea1", "Cinta1", "Robot1")
@@ -64,6 +65,7 @@ HISTORY_NODES = (
     "velocidad",
     "acumulacion",
     "pales_completados",
+    "cajas_paletizadas",
 )
 
 
@@ -235,6 +237,7 @@ def demo() -> dict[str, Any]:
         "posicion_robot": [0.0] * 6,
         "categoria_robot": "Articulated",
         "robot_en_control": True,
+        "salud_robot": "NORMAL",
         "patron_activo": "Patron_A",
         "alarmas_recientes": [],
     }
@@ -355,7 +358,9 @@ def panel():
         b.metric("MotionDeviceCategory", mostrar(datos.get("categoria_robot")))
         c.metric("Robot en control", mostrar(datos.get("robot_en_control")))
         st.write(f"Motivo de parada (PackML): {mostrar(datos.get('stop_reason'))}")
+        st.write(f"Palé disponible: {mostrar(datos.get('pale_disponible'))}")
         st.write(f"Posición actual del robot (Robotics): {mostrar(datos.get('posicion_robot'))}")
+        st.write(f"Salud robot (DI): {mostrar(datos.get('salud_robot'))}")
         st.write(f"Tipo de caja: {mostrar(datos.get('tipo_caja_lote'))}")
         st.write(f"Última acción automática: {mostrar(datos.get('ultima_accion'))}")
         st.write(f"Cajas en palé actual: {mostrar(datos.get('cajas_en_pale'))}")
