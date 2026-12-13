@@ -39,9 +39,7 @@ repositorio ni la compartas por el chat.
   eventos pasados aparecen en una tabla.
 
 El panel actualiza las lecturas cada dos segundos. El histórico se consulta
-cuando se pulsa **Consultar histórico OPC UA**. Para que las alarmas y el
-histórico aparezcan, el middleware del puerto 4850 debe publicar los nodos
-estándar y tener habilitado `HistoryRead` para datos y eventos. Esa adaptación
-corresponde a T3.0b.
+cuando se pulsa **Consultar histórico OPC UA**. El middleware T3.0b del puerto
+4850 publica los nodos estándar y ofrece `HistoryRead` para datos y eventos.
 
 El modo Demo no conecta con la planta ni representa datos reales.

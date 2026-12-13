@@ -53,9 +53,11 @@ Estado actual: **COMPLETADA Y VALIDADA** (`middleware/test_middleware.py` en ver
 ---
 
 ### T3.0c – Adaptación de la Interfaz Gráfica / UI (Bruno Gracia)
-- [ ] Actualizar `ui/app.py` para leer los nuevos nodos estándar de Companion Specs desde el puerto `4850`.
-- [ ] Mostrar en tiempo real los eventos/alarmas estándar **Alarms & Conditions** (`ActiveState`, `AckedState`, `Retain`, `Severity`, `Message`, `SourceName`).
-- [ ] Implementar extracción de datos del **Histórico nativo OPC UA** (`read_raw_history()` y `read_event_history()`) para gráficas históricas y tabla de eventos pasados directamente desde el servidor `4850`.
+Estado actual: **COMPLETADA Y VALIDADA EN LOCAL** con el middleware T3.0b en el puerto `4850`.
+
+- [x] Actualizar `ui/app.py` para leer los nodos estándar de Companion Specs desde el puerto `4850`.
+- [x] Mostrar en tiempo real eventos/alarmas **Alarms & Conditions** (`ActiveState`, `AckedState`, `Retain`, `Severity`, `Message`, `SourceName`).
+- [x] Leer el **Histórico nativo OPC UA** con `read_raw_history()` y `read_event_history()` para la gráfica y la tabla de eventos pasados.
 
 ---
 
