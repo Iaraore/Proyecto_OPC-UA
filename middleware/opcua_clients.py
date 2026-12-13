@@ -1,4 +1,4 @@
-"""T2.7: Clientes OPC UA asíncronos con suscripciones DataChange y reconexión automática."""
+"""T2.7 / T3.0b: Clientes OPC UA asíncronos con Companion Specs, suscripciones DataChange y eventos A&C."""
 
 from __future__ import annotations
 
@@ -13,45 +13,73 @@ from plant_state import PlantState, v_bool, v_double, v_str
 
 logger = logging.getLogger("middleware.clients")
 
+PACKML_NS = "http://opcfoundation.org/UA/PackML/"
+DI_NS = "http://opcfoundation.org/UA/DI/"
+ROBOTICS_NS = "http://opcfoundation.org/UA/Robotics/"
 
-# Mapeo BrowseName -> (atributo en PlantState, conversor)
-PLC_NODE_MAP: Dict[str, Tuple[str, Callable[[Any], Any]]] = {
-    "EstadoLinea": ("estado_linea", str),
-    "PalesCompletados": ("pales_completados", int),
-    "PaleDisponible": ("pale_disponible", bool),
-    "TipoCajaLote": ("tipo_caja_lote", str),
-    "AlarmaActiva": ("alarma_activa", bool),
-    "CodigoAlarma": ("codigo_alarma", int),
-    "MensajeAlarma": ("mensaje_alarma", str),
+
+def _text(val: Any) -> str:
+    """Extrae el texto de un LocalizedText de OPC UA o lo convierte a str."""
+    if val is None:
+        return ""
+    if hasattr(val, "Text"):
+        return "" if val.Text is None else str(val.Text)
+    return str(val)
+
+
+def _float_list6(val: Any) -> List[float]:
+    if val is None:
+        return [0.0] * 6
+    arr = [float(x) for x in val][:6]
+    while len(arr) < 6:
+        arr.append(0.0)
+    return arr
+
+
+# Mapeo (BrowseName, NamespaceURI | None) -> (atributo en PlantState, conversor)
+# NamespaceURI == None indica el namespace propio del proyecto (http://upv.es/paletizacion).
+NodeSpec = Tuple[str, Optional[str]]
+NodeTarget = Tuple[str, Callable[[Any], Any]]
+
+PLC_NODE_MAP: Dict[NodeSpec, NodeTarget] = {
+    ("CurrentState", PACKML_NS): ("current_state", _text),
+    ("ProdProcessedCount", PACKML_NS): ("prod_processed_count", int),
+    ("StopReason", PACKML_NS): ("stop_reason", _text),
+    ("DeviceHealth", DI_NS): ("plc_device_health", _text),
+    ("PaleDisponible", None): ("pale_disponible", bool),
+    ("TipoCajaLote", None): ("tipo_caja_lote", _text),
 }
 
-CINTA_NODE_MAP: Dict[str, Tuple[str, Callable[[Any], Any]]] = {
-    "VelocidadActual": ("velocidad_actual", float),
-    "EstadoMarcha": ("estado_marcha", bool),
-    "SensorPresenciaToma": ("sensor_presencia_toma", bool),
-    "NivelAcumulacion": ("nivel_acumulacion", float),
+CINTA_NODE_MAP: Dict[NodeSpec, NodeTarget] = {
+    ("VelocidadActual", None): ("velocidad_actual", float),
+    ("EstadoMarcha", None): ("estado_marcha", bool),
+    ("NivelAcumulacion", None): ("nivel_acumulacion", float),
+    ("DeviceHealth", DI_NS): ("cinta_device_health", _text),
 }
 
-ROBOT_NODE_MAP: Dict[str, Tuple[str, Callable[[Any], Any]]] = {
-    "EstadoRobot": ("estado_robot", str),
-    "CajasPaletizadas": ("cajas_paletizadas", int),
-    "CajasEnPaleActual": ("cajas_en_pale_actual", int),
-    "CapaActual": ("capa_actual", int),
-    "ProgresoPale": ("progreso_pale", float),
-    "TiempoCicloCaja": ("tiempo_ciclo_caja", float),
-    "PosicionEjes": ("posicion_ejes", lambda v: [float(x) for x in v] if v is not None else [0.0] * 6),
-    "PatronActivo": ("patron_activo", str),
+ROBOT_NODE_MAP: Dict[NodeSpec, NodeTarget] = {
+    ("EstadoRobot", None): ("estado_robot", _text),
+    ("CajasPaletizadas", None): ("cajas_paletizadas", int),
+    ("CajasEnPaleActual", None): ("cajas_en_pale_actual", int),
+    ("CapaActual", None): ("capa_actual", int),
+    ("ProgresoPale", None): ("progreso_pale", float),
+    ("TiempoCicloCaja", None): ("tiempo_ciclo_caja", float),
+    ("ActualPosition", ROBOTICS_NS): ("actual_position", _float_list6),
+    ("MotionDeviceCategory", ROBOTICS_NS): ("motion_device_category", _text),
+    ("InControl", ROBOTICS_NS): ("in_control", bool),
+    ("DeviceHealth", DI_NS): ("robot_device_health", _text),
+    ("PatronActivo", None): ("patron_activo", _text),
 }
 
 
-class _DataChangeHandler:
-    """Callback de suscripción DataChange que actualiza PlantState en tiempo real."""
+class _SubscriptionHandler:
+    """Callback de suscripción DataChange y eventos Alarms & Conditions (Part 9)."""
 
     def __init__(
         self,
         source_name: str,
         state: PlantState,
-        node_attr_map: Dict[str, Tuple[str, Callable[[Any], Any]]],
+        node_attr_map: Dict[str, NodeTarget],
     ) -> None:
         self.source_name = source_name
         self.state = state
@@ -68,6 +96,48 @@ class _DataChangeHandler:
         except Exception as exc:
             logger.debug("[%s] Error convirtiendo %s=%r: %s", self.source_name, attr, val, exc)
 
+    def event_notification(self, event) -> None:
+        try:
+            src = _text(getattr(event, "SourceName", self.source_name)) or self.source_name
+            cond = _text(getattr(event, "ConditionName", "Alarm")) or "Alarm"
+            msg = _text(getattr(event, "Message", ""))
+            sev = int(getattr(event, "Severity", 100) or 100)
+            active_text = _text(getattr(event, "ActiveState", ""))
+            acked_text = _text(getattr(event, "AckedState", ""))
+            retain = getattr(event, "Retain", None)
+
+            is_active = (
+                active_text.lower() == "active"
+                if active_text
+                else bool(retain) if retain is not None else sev >= 500
+            )
+
+            key = (src, cond)
+            if is_active:
+                self.state.source_alarms[key] = {
+                    "source_name": src,
+                    "condition_name": cond,
+                    "message": msg,
+                    "severity": sev,
+                    "active": True,
+                    "acked": acked_text.lower() == "acknowledged",
+                    "retain": bool(retain) if retain is not None else True,
+                }
+            else:
+                self.state.source_alarms.pop(key, None)
+
+            logger.info(
+                "[%s][A&C] Source=%s | Cond=%s | Active=%s | Sev=%d | %s",
+                self.source_name,
+                src,
+                cond,
+                is_active,
+                sev,
+                msg,
+            )
+        except Exception as exc:
+            logger.debug("[%s] Error procesando evento A&C: %s", self.source_name, exc)
+
 
 class ManagedSourceClient:
     """Cliente OPC UA persistente para un servidor fuente con reconexión automática."""
@@ -79,7 +149,7 @@ class ManagedSourceClient:
         pki_cfg: Dict[str, str],
         namespace_uri: str,
         state: PlantState,
-        node_map: Dict[str, Tuple[str, Callable[[Any], Any]]],
+        node_map: Dict[NodeSpec, NodeTarget],
         connected_attr: str,
         sub_period_ms: int = 500,
         reconnect_sec: float = 3.0,
@@ -119,8 +189,18 @@ class ManagedSourceClient:
             )
         return client
 
+    async def _resolve_ns_indices(self, client: Client) -> Dict[Optional[str], int]:
+        indices: Dict[Optional[str], int] = {None: await client.get_namespace_index(self.namespace_uri)}
+        for _, ns_uri in self.node_map:
+            if ns_uri is not None and ns_uri not in indices:
+                try:
+                    indices[ns_uri] = await client.get_namespace_index(ns_uri)
+                except Exception as exc:
+                    logger.debug("[%s] Namespace %s no disponible: %s", self.name, ns_uri, exc)
+        return indices
+
     async def run(self) -> None:
-        """Bucle principal de conexión, suscripción DataChange y reconexión."""
+        """Bucle principal de conexión, suscripción DataChange + eventos A&C y reconexión."""
         if not self.cfg.get("enabled", True):
             logger.info("[%s] Cliente deshabilitado en config.json", self.name)
             return
@@ -133,16 +213,20 @@ class ManagedSourceClient:
                 client = await self._build_client()
                 await client.connect()
                 self.client = client
-                self.ns_idx = await client.get_namespace_index(self.namespace_uri)
+                ns_indices = await self._resolve_ns_indices(client)
+                self.ns_idx = ns_indices[None]
                 obj_name = self.cfg["object_name"]
                 self.obj_node = await client.nodes.objects.get_child([f"{self.ns_idx}:{obj_name}"])
 
-                # Resolver nodos hijos y hacer lectura inicial
+                # Resolver nodos hijos (proyecto + Companion Specs) y hacer lectura inicial
                 nodes_to_subscribe = []
-                node_attr_map: Dict[str, Tuple[str, Callable[[Any], Any]]] = {}
-                for browse_name, (attr, caster) in self.node_map.items():
+                node_attr_map: Dict[str, NodeTarget] = {}
+                for (browse_name, ns_uri), (attr, caster) in self.node_map.items():
+                    target_ns = ns_indices.get(ns_uri)
+                    if target_ns is None:
+                        continue
                     try:
-                        child = await self.obj_node.get_child([f"{self.ns_idx}:{browse_name}"])
+                        child = await self.obj_node.get_child([f"{target_ns}:{browse_name}"])
                         val = await child.read_value()
                         if val is not None:
                             setattr(self.state, attr, caster(val))
@@ -151,18 +235,37 @@ class ManagedSourceClient:
                     except Exception as exc:
                         logger.debug("[%s] Nodo opcional %s no disponible: %s", self.name, browse_name, exc)
 
-                handler = _DataChangeHandler(self.name, self.state, node_attr_map)
+                handler = _SubscriptionHandler(self.name, self.state, node_attr_map)
                 sub = await client.create_subscription(self.sub_period_ms, handler)
                 if nodes_to_subscribe:
                     await sub.subscribe_data_change(nodes_to_subscribe)
 
+                # Suscripción a eventos Alarms & Conditions (OffNormalAlarmType)
+                ac_subscribed = False
+                try:
+                    alarm_type = client.get_node(ua.ObjectIds.OffNormalAlarmType)
+                    await sub.subscribe_events(self.obj_node, alarm_type)
+                    ac_subscribed = True
+                except Exception as exc:
+                    logger.debug(
+                        "[%s] No se pudo suscribir a OffNormalAlarmType (%s); intentando BaseEventType",
+                        self.name,
+                        exc,
+                    )
+                    try:
+                        await sub.subscribe_events(self.obj_node)
+                        ac_subscribed = True
+                    except Exception as exc2:
+                        logger.debug("[%s] Sin suscripción de eventos: %s", self.name, exc2)
+
                 self._set_connected(True)
                 logged_offline = False
                 logger.info(
-                    "[%s] Conectado a %s (%d variables suscritas DataChange)",
+                    "[%s] Conectado a %s (%d variables DataChange, eventos A&C=%s)",
                     self.name,
                     self.cfg["url"],
                     len(nodes_to_subscribe),
+                    "OK" if ac_subscribed else "OFF",
                 )
 
                 # Watchdog de conexión
@@ -184,6 +287,10 @@ class ManagedSourceClient:
                     logged_offline = True
             finally:
                 self._set_connected(False)
+                # Limpiar alarmas activas de este origen si se desconecta
+                obj_name = self.cfg.get("object_name", "")
+                for k in [key for key in self.state.source_alarms if key[0] in (self.name, obj_name)]:
+                    self.state.source_alarms.pop(k, None)
                 self.obj_node = None
                 self.client = None
                 if sub is not None:

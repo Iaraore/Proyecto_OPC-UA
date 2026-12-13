@@ -43,10 +43,12 @@ Estado actual: **COMPLETADA Y VALIDADA EN PROSYS** para `proyectoopcua.xml`, `se
 ---
 
 ### T3.0b – Adaptación del Middleware y clientes OPC UA (Adrián Alarcón)
-- [ ] Actualizar `middleware/opcua_clients.py` y `middleware/analytics_control.py` para consumir los nuevos nodos estándar (`PackML:CurrentState`, `PackML:ProdProcessedCount`, `PackML:StopReason`, `DI:DeviceHealth`, `Robotics:ActualPosition`) y suscribirse a eventos **Alarms & Conditions** (`OffNormalAlarmType`).
-- [ ] Adaptar `middleware/supervision_server.py` (`4850`) para emitir eventos conformes a **Alarms & Conditions** (Part 9) y espejar los nuevos nodos estándar.
-- [ ] Habilitar **Histórico nativo OPC UA** (`HistorySQLite`, `Historizing = True`, `EventNotifier` con `HistoryRead`) en el servidor `4850` para datos y eventos/alarmas pasados.
-- [ ] Actualizar `middleware/test_middleware.py` para validar los nuevos nodos, eventos A&C y consultas `read_raw_history()` / `read_event_history()`.
+Estado actual: **COMPLETADA Y VALIDADA** (`middleware/test_middleware.py` en verde contra `4841`, `4842` y `4850`).
+
+- [x] Actualizar `middleware/opcua_clients.py` y `middleware/analytics_control.py` para consumir los nuevos nodos estándar (`PackML:CurrentState`, `PackML:ProdProcessedCount`, `PackML:StopReason`, `DI:DeviceHealth`, `Robotics:ActualPosition`, `MotionDeviceCategory`, `InControl`) y suscribirse a eventos **Alarms & Conditions** (`OffNormalAlarmType`).
+- [x] Adaptar `middleware/supervision_server.py` (`4850`) para emitir eventos conformes a **Alarms & Conditions** (Part 9, `OffNormalAlarmType`) y espejar los nuevos nodos estándar de Companion Specs (`Supervision1`, `Linea1`, `Cinta1`, `Robot1`).
+- [x] Habilitar **Histórico nativo OPC UA** (`MultiNodeHistoryDict` en `servers/alarms_history.py`, `Historizing = True`, `EventNotifier` con `HistoryRead`) en el servidor `4850` para datos y eventos/alarmas pasados (accesibles tanto desde `Supervision1` como desde `Server`).
+- [x] Actualizar `middleware/test_middleware.py` para validar los nuevos nodos, eventos A&C y consultas `read_raw_history()` / `read_event_history()`.
 
 ---
 
@@ -58,10 +60,12 @@ Estado actual: **COMPLETADA Y VALIDADA EN PROSYS** para `proyectoopcua.xml`, `se
 ---
 
 ### T3.1 – Validación final de políticas de seguridad y roles (Adrián Alarcón)
-- [ ] Verificar extremo a extremo `Basic256Sha256` (`SignAndEncrypt`) y certificados X.509 en `4840`, `4841`, `4842`, `4850` y `ui/`.
-- [ ] Verificar rechazo automático de conexiones anónimas o sin cifrado (`None`).
-- [ ] Validar matriz RBAC completa (`operador` solo lectura vs. `supervisor` lectura/escritura/métodos).
-- [ ] Comprobar carpeta `pki/` en el portátil definitivo de la Demo Final.
+Estado actual: **COMPLETADA Y VALIDADA** mediante `servers/test_seguridad_rbac.py` en `4840`, `4841`, `4842` y `4850` (pendiente solo comprobar `pki/` si se despliega en otro portátil distinto).
+
+- [x] Verificar extremo a extremo `Basic256Sha256` (`SignAndEncrypt`) y certificados X.509 en `4840`, `4841`, `4842`, `4850` y `ui/`.
+- [x] Verificar rechazo automático de conexiones anónimas, contraseñas inválidas o sin cifrado (`None`).
+- [x] Validar matriz RBAC completa (`operador` solo lectura vs. `supervisor` lectura/escritura/métodos).
+- [x] Comprobar carpeta `pki/` en el equipo actual (`server_cert.der`, `server_key.pem`, `client_cert.der`, `client_key.pem`).
 
 ---
 

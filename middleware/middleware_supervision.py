@@ -71,6 +71,7 @@ async def run_middleware(config_path: str) -> None:
     loop_interval = float(config["simulation"].get("loop_interval_sec", 1.0))
 
     async with sup_server.server:
+        await sup_server.enable_history()
         clients.start()
         logger.info("Middleware OPC UA activo en %s", config["middleware_server"]["endpoint"])
         logger.info("Histórico CSV escribiéndose en %s", config["history"]["csv_path"])
@@ -89,7 +90,7 @@ async def run_middleware(config_path: str) -> None:
                 if tick % 5 == 0:
                     logger.info(
                         "Estado=%s | Alerta=%s (%s) | Cajas/h=%.1f | Efic=%.1f%% | "
-                        "Acum=%.1f%% | Vel=%.2fm/s | Linea=%s | Conn[PLC=%s,Cinta=%s,Robot=%s]",
+                        "Acum=%.1f%% | Vel=%.2fm/s | PackML=%s | Conn[PLC=%s,Cinta=%s,Robot=%s]",
                         state.estado_global,
                         state.alerta_activa,
                         state.nivel_alerta,
@@ -97,7 +98,7 @@ async def run_middleware(config_path: str) -> None:
                         state.eficiencia_linea,
                         state.nivel_acumulacion,
                         state.velocidad_actual,
-                        state.estado_linea,
+                        state.current_state,
                         "OK" if state.plc_connected else "OFF",
                         "OK" if state.cinta_connected else "OFF",
                         "OK" if state.robot_connected else "OFF",

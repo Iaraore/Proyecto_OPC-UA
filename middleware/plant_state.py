@@ -8,7 +8,7 @@ import time
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
-from typing import Any, Deque, Dict, List
+from typing import Any, Deque, Dict, List, Tuple
 
 from asyncua import ua
 
@@ -44,6 +44,12 @@ def v_str(value: Any) -> ua.Variant:
     return ua.Variant("" if value is None else str(value), ua.VariantType.String)
 
 
+def v_localized_text(value: Any) -> ua.LocalizedText:
+    if isinstance(value, ua.LocalizedText):
+        return value
+    return ua.LocalizedText("" if value is None else str(value))
+
+
 # ---------------------------------------------------------------------------
 # Reloj simulado sincronizado
 # ---------------------------------------------------------------------------
@@ -67,7 +73,7 @@ class SimClock:
 
 
 # ---------------------------------------------------------------------------
-# Estado consolidado de planta
+# Estado consolidado de planta (Companion Specs: PackML, DI, Machinery, Robotics)
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -77,30 +83,36 @@ class PlantState:
     cinta_connected: bool = False
     robot_connected: bool = False
 
-    # PLC (Linea1)
-    estado_linea: str = "STOPPED"
-    pales_completados: int = 0
+    # PLC (Linea1 — PackML + DI + proyecto)
+    current_state: str = "Stopped"  # Execute | Held | Stopped | Aborted
+    prod_processed_count: int = 0
+    stop_reason: str = ""
     pale_disponible: bool = True
     tipo_caja_lote: str = "Caja_Tipo_A"
-    alarma_activa: bool = False
-    codigo_alarma: int = 0
-    mensaje_alarma: str = ""
+    plc_device_health: str = "NORMAL"  # NORMAL | CHECK_FUNCTION | FAILURE
 
-    # Cinta (Cinta1)
+    # Cinta (Cinta1 — DI + proyecto)
     velocidad_actual: float = 0.0
     estado_marcha: bool = False
-    sensor_presencia_toma: bool = False
     nivel_acumulacion: float = 0.0
+    cinta_device_health: str = "NORMAL"  # NORMAL | CHECK_FUNCTION | FAILURE
 
-    # Robot (Robot1)
+    # Robot (Robot1 — Robotics + DI + proyecto)
     estado_robot: str = "WAITING_BOX"
     cajas_paletizadas: int = 0
     cajas_en_pale_actual: int = 0
     capa_actual: int = 1
     progreso_pale: float = 0.0
     tiempo_ciclo_caja: float = 0.0
-    posicion_ejes: List[float] = field(default_factory=lambda: [0.0] * 6)
+    actual_position: List[float] = field(default_factory=lambda: [0.0] * 6)
+    motion_device_category: str = "Articulated"
+    in_control: bool = True
+    robot_device_health: str = "NORMAL"
     patron_activo: str = "Patron_A"
+
+    # Alarmas A&C (OffNormalAlarmType) activas recibidas de servidores fuente
+    # Clave: (source_name, condition_name) -> metadatos del evento
+    source_alarms: Dict[Tuple[str, str], Dict[str, Any]] = field(default_factory=dict)
 
     # Supervisión (Supervision1)
     estado_global: str = "STOPPED"
@@ -124,21 +136,23 @@ class PlantState:
             "rendimiento_cajas_hora": round(self.rendimiento_cajas_hora, 2),
             "rendimiento_pales_hora": round(self.rendimiento_pales_hora, 2),
             "eficiencia_linea": round(self.eficiencia_linea, 2),
-            "estado_linea": self.estado_linea,
-            "pales_completados": self.pales_completados,
+            "current_state": self.current_state,
+            "prod_processed_count": self.prod_processed_count,
+            "stop_reason": self.stop_reason,
             "pale_disponible": self.pale_disponible,
             "tipo_caja_lote": self.tipo_caja_lote,
-            "alarma_activa": self.alarma_activa,
-            "codigo_alarma": self.codigo_alarma,
+            "plc_device_health": self.plc_device_health,
             "velocidad_actual": round(self.velocidad_actual, 3),
             "estado_marcha": self.estado_marcha,
             "nivel_acumulacion": round(self.nivel_acumulacion, 2),
+            "cinta_device_health": self.cinta_device_health,
             "estado_robot": self.estado_robot,
             "cajas_paletizadas": self.cajas_paletizadas,
             "cajas_en_pale_actual": self.cajas_en_pale_actual,
             "capa_actual": self.capa_actual,
             "progreso_pale": round(self.progreso_pale, 2),
             "patron_activo": self.patron_activo,
+            "robot_device_health": self.robot_device_health,
             "ultima_accion_control": self.ultima_accion_control,
             "plc_connected": self.plc_connected,
             "cinta_connected": self.cinta_connected,
@@ -160,21 +174,23 @@ CSV_FIELDS = [
     "rendimiento_cajas_hora",
     "rendimiento_pales_hora",
     "eficiencia_linea",
-    "estado_linea",
-    "pales_completados",
+    "current_state",
+    "prod_processed_count",
+    "stop_reason",
     "pale_disponible",
     "tipo_caja_lote",
-    "alarma_activa",
-    "codigo_alarma",
+    "plc_device_health",
     "velocidad_actual",
     "estado_marcha",
     "nivel_acumulacion",
+    "cinta_device_health",
     "estado_robot",
     "cajas_paletizadas",
     "cajas_en_pale_actual",
     "capa_actual",
     "progreso_pale",
     "patron_activo",
+    "robot_device_health",
     "ultima_accion_control",
     "plc_connected",
     "cinta_connected",

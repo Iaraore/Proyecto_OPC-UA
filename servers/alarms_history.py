@@ -3,9 +3,28 @@ from asyncua import ua
 from asyncua.server.history import HistoryDict
 
 
+class MultiNodeHistoryDict(HistoryDict):
+    """Almacena eventos A&C tanto en el nodo Server (emitting_node) como en SourceNode."""
+
+    async def save_event(self, event) -> None:
+        if event.emitting_node in self._events_periods:
+            await super().save_event(event)
+        src_id = getattr(event, "SourceNode", None)
+        if src_id is not None and src_id != event.emitting_node and src_id in self._events_periods:
+            evts = self._events.setdefault(src_id, [])
+            evts.append(event)
+            period, count = self._events_periods[src_id]
+            now = datetime.now(timezone.utc)
+            if period:
+                while len(evts) and now - evts[0].Time > period:
+                    evts.pop(0)
+            if count and len(evts) > count:
+                evts.pop(0)
+
+
 def configurar_storage_historico(server, db_path: str = ""):
-    """Configura HistoryDict (soporte completo de datos y eventos Alarms & Conditions)."""
-    server.iserver.history_manager.set_storage(HistoryDict())
+    """Configura MultiNodeHistoryDict (soporte completo de datos y eventos Alarms & Conditions)."""
+    server.iserver.history_manager.set_storage(MultiNodeHistoryDict())
 
 async def crear_emisor_alarma_ac(server, source_node):
 
