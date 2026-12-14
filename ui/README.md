@@ -21,6 +21,33 @@ su contraseña. El endpoint por defecto es
 `opc.tcp://localhost:4850/middleware/supervision`; se puede cambiar con
 `OPCUA_ENDPOINT`.
 
+## Arranque local de la demo
+
+Para ver datos reales en Windows, abre cuatro ventanas de PowerShell en la
+carpeta raíz del repositorio. Ejecuta un comando en cada ventana y déjalas
+abiertas:
+
+1. PLC:
+
+       .\.venv\Scripts\python.exe servers\plc_linea.py
+
+2. Cinta y sensores:
+
+       .\.venv\Scripts\python.exe servers\cinta_sensores.py
+
+3. Middleware:
+
+       .\.venv\Scripts\python.exe middleware\middleware_supervision.py
+
+4. Panel:
+
+       .\.venv\Scripts\streamlit.exe run ui\app.py
+
+Después abre `http://localhost:8501` y selecciona **Servidor OPC UA**. Si no
+se inicia RobotStudio o el servidor robot, el panel lo mostrará desconectado;
+PLC y cinta pueden seguir funcionando. Para cerrar cada proceso, pulsa
+`Ctrl+C` en su ventana.
+
 El panel necesita los certificados locales de `pki/own/certs/` y la clave
 privada de cliente en `pki/own/private/client_key.pem`. La carpeta `pki/` y las
 claves privadas están excluidas de Git. No copies una clave privada al
