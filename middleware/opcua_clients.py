@@ -27,6 +27,22 @@ def _text(val: Any) -> str:
     return str(val)
 
 
+DEVICE_HEALTH_NAMES: Dict[int, str] = {
+    0: "NORMAL",
+    1: "FAILURE",
+    2: "CHECK_FUNCTION",
+    3: "OFF_SPEC",
+    4: "MAINTENANCE_REQUIRED",
+}
+
+
+def _device_health(val: Any) -> str:
+    """Convierte DeviceHealthEnumeration (Int32) o str/LocalizedText a texto estándar."""
+    if isinstance(val, int) and not isinstance(val, bool):
+        return DEVICE_HEALTH_NAMES.get(val, str(val))
+    return _text(val)
+
+
 def _float_list6(val: Any) -> List[float]:
     if val is None:
         return [0.0] * 6
@@ -45,7 +61,7 @@ PLC_NODE_MAP: Dict[NodeSpec, NodeTarget] = {
     ("CurrentState", PACKML_NS): ("current_state", _text),
     ("ProdProcessedCount", PACKML_NS): ("prod_processed_count", int),
     ("StopReason", PACKML_NS): ("stop_reason", _text),
-    ("DeviceHealth", DI_NS): ("plc_device_health", _text),
+    ("DeviceHealth", DI_NS): ("plc_device_health", _device_health),
     ("PaleDisponible", None): ("pale_disponible", bool),
     ("TipoCajaLote", None): ("tipo_caja_lote", _text),
 }
@@ -54,7 +70,7 @@ CINTA_NODE_MAP: Dict[NodeSpec, NodeTarget] = {
     ("VelocidadActual", None): ("velocidad_actual", float),
     ("EstadoMarcha", None): ("estado_marcha", bool),
     ("NivelAcumulacion", None): ("nivel_acumulacion", float),
-    ("DeviceHealth", DI_NS): ("cinta_device_health", _text),
+    ("DeviceHealth", DI_NS): ("cinta_device_health", _device_health),
 }
 
 ROBOT_NODE_MAP: Dict[NodeSpec, NodeTarget] = {
@@ -67,7 +83,7 @@ ROBOT_NODE_MAP: Dict[NodeSpec, NodeTarget] = {
     ("ActualPosition", ROBOTICS_NS): ("actual_position", _float_list6),
     ("MotionDeviceCategory", ROBOTICS_NS): ("motion_device_category", _text),
     ("InControl", ROBOTICS_NS): ("in_control", bool),
-    ("DeviceHealth", DI_NS): ("robot_device_health", _text),
+    ("DeviceHealth", DI_NS): ("robot_device_health", _device_health),
     ("PatronActivo", None): ("patron_activo", _text),
 }
 

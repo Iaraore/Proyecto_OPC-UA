@@ -50,10 +50,18 @@ async def main():
     await estado_marcha.write_value(True)
     await nivel_acumulacion.write_value(ua.Variant(20.0, ua.VariantType.Double))
 
-    await cinta.add_property(idx_di, "Manufacturer", ua.LocalizedText("UPV - Entornos Operativos"))
-    await cinta.add_property(idx_di, "Model", ua.LocalizedText("Cinta-Alimentacion-v1"))
-    await cinta.add_property(idx_di, "SerialNumber", "UPV-CINTA-001")
-    device_health = await cinta.add_variable(idx_di, "DeviceHealth", "NORMAL")
+    DEVICE_HEALTH_ENUM = {
+        "NORMAL": 0,
+        "FAILURE": 1,
+        "CHECK_FUNCTION": 2,
+        "OFF_SPEC": 3,
+        "MAINTENANCE_REQUIRED": 4,
+    }
+    DEVICE_HEALTH_NAMES = {v: k for k, v in DEVICE_HEALTH_ENUM.items()}
+
+    # Nodo estándar DI:DeviceHealth (ya definido en proyectoopcua.xml -> solo get_child)
+    device_health = await cinta.get_child([f"{idx_di}:DeviceHealth"])
+    await device_health.write_value(ua.Variant(DEVICE_HEALTH_ENUM["NORMAL"], ua.VariantType.Int32))
 
     evgen = await crear_emisor_alarma_ac(server, cinta)
 
@@ -140,7 +148,7 @@ async def main():
                         cond, msg, sev = None, "", 100
 
                 await nivel_acumulacion.write_value(ua.Variant(round(nivel, 2), ua.VariantType.Double))
-                await device_health.write_value(salud)
+                await device_health.write_value(ua.Variant(DEVICE_HEALTH_ENUM[salud], ua.VariantType.Int32))
                 await actualizar_alarma_ac(cond, msg, sev)
             except Exception as exc:
                 print(f"\n[ERROR simular_cinta] {type(exc).__name__}: {exc}")
@@ -190,16 +198,18 @@ async def main():
                     await estado_marcha.write_value(True)
                     await velocidad_actual.write_value(ua.Variant(1.0, ua.VariantType.Double))
                     await nivel_acumulacion.write_value(ua.Variant(20.0, ua.VariantType.Double))
-                    await device_health.write_value("NORMAL")
+                    await device_health.write_value(ua.Variant(DEVICE_HEALTH_ENUM["NORMAL"], ua.VariantType.Int32))
                     await actualizar_alarma_ac(None, "", 100)
                     print("-> Cinta restaurada a modo NORMAL (alarma A&C limpiada).")
                 elif cmd == "v":
+                    salud_val = await device_health.read_value()
+                    salud_txt = DEVICE_HEALTH_NAMES.get(salud_val, str(salud_val))
                     print(
                         f"Modo={estado_sim['modo']} | "
                         f"VelocidadActual={await velocidad_actual.read_value()} m/s | "
                         f"EstadoMarcha={await estado_marcha.read_value()} | "
                         f"NivelAcumulacion={await nivel_acumulacion.read_value()}% | "
-                        f"DeviceHealth={await device_health.read_value()} | "
+                        f"DeviceHealth={salud_txt} ({salud_val}) | "
                         f"AlarmaAC={estado_sim['alarma_actual']}"
                     )
                 elif cmd == "q":

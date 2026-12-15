@@ -128,34 +128,21 @@ class SupervisionServer:
         await sup.add_property(idx_di, "SerialNumber", "UPV-MW-4850")
         self.nodes["sup_device_health"] = await sup.add_variable(idx_di, "DeviceHealth", "NORMAL")
 
-        # --- Espejo consolidado de Linea1 (PackML + DI + Machinery + proyecto) ---
+        # --- Espejo consolidado de Linea1 (PackML + DI + Machinery + proyecto, ya en proyectoopcua.xml) ---
         linea = await self.server.nodes.objects.get_child([f"{self.idx}:Linea1"])
         self.nodes["plc_pale_disponible"] = await linea.get_child([f"{self.idx}:PaleDisponible"])
         self.nodes["plc_tipo_caja_lote"] = await linea.get_child([f"{self.idx}:TipoCajaLote"])
+        self.nodes["plc_device_health"] = await linea.get_child([f"{idx_di}:DeviceHealth"])
+        self.nodes["plc_current_state"] = await linea.get_child([f"{idx_packml}:CurrentState"])
+        self.nodes["plc_prod_processed_count"] = await linea.get_child([f"{idx_packml}:ProdProcessedCount"])
+        self.nodes["plc_stop_reason"] = await linea.get_child([f"{idx_packml}:StopReason"])
 
-        ident = await linea.add_object(idx_di, "Identification")
-        await ident.add_property(idx_di, "Manufacturer", ua.LocalizedText("UPV - Entornos Operativos"))
-        await ident.add_property(idx_di, "Model", ua.LocalizedText("PLC-Linea-Paletizacion"))
-        await ident.add_property(idx_di, "SerialNumber", "UPV-PLC-001")
-        await ident.add_property(idx_mach, "Location", "Celda Paletizacion - Linea 1")
-
-        self.nodes["plc_device_health"] = await linea.add_variable(idx_di, "DeviceHealth", "NORMAL")
-        await linea.add_property(idx_packml, "PackMLVersion", "1.01")
-        await linea.add_variable(idx_packml, "UnitModeCurrent", ua.LocalizedText("Production"))
-        self.nodes["plc_current_state"] = await linea.add_variable(
-            idx_packml, "CurrentState", ua.LocalizedText("Stopped")
-        )
-        self.nodes["plc_prod_processed_count"] = await linea.add_variable(
-            idx_packml, "ProdProcessedCount", v_uint32(0)
-        )
-        self.nodes["plc_stop_reason"] = await linea.add_variable(idx_packml, "StopReason", "")
-
-        # --- Espejo consolidado de Cinta1 (DI + proyecto) ---
+        # --- Espejo consolidado de Cinta1 (DI + proyecto, ya en proyectoopcua.xml) ---
         cinta = await self.server.nodes.objects.get_child([f"{self.idx}:Cinta1"])
         self.nodes["cinta_velocidad"] = await cinta.get_child([f"{self.idx}:VelocidadActual"])
         self.nodes["cinta_marcha"] = await cinta.get_child([f"{self.idx}:EstadoMarcha"])
         self.nodes["cinta_acumulacion"] = await cinta.get_child([f"{self.idx}:NivelAcumulacion"])
-        self.nodes["cinta_device_health"] = await cinta.add_variable(idx_di, "DeviceHealth", "NORMAL")
+        self.nodes["cinta_device_health"] = await cinta.get_child([f"{idx_di}:DeviceHealth"])
 
         # --- Espejo consolidado de Robot1 (Robotics + DI + proyecto) ---
         robot = await self.server.nodes.objects.get_child([f"{self.idx}:Robot1"])
@@ -262,21 +249,36 @@ class SupervisionServer:
         await n["sup_device_health"].write_value(v_str(sup_health))
 
         # Linea1 (PackML + DI + proyecto)
+        health_enum = {
+            "NORMAL": 0,
+            "FAILURE": 1,
+            "CHECK_FUNCTION": 2,
+            "OFF_SPEC": 3,
+            "MAINTENANCE_REQUIRED": 4,
+        }
         await n["plc_current_state"].write_value(v_localized_text(st.current_state))
         await n["plc_prod_processed_count"].write_value(v_uint32(st.prod_processed_count))
         await n["plc_stop_reason"].write_value(v_str(st.stop_reason))
         await n["plc_pale_disponible"].write_value(v_bool(st.pale_disponible))
         await n["plc_tipo_caja_lote"].write_value(v_str(st.tipo_caja_lote))
-        await n["plc_device_health"].write_value(v_str(st.plc_device_health))
+        await n["plc_device_health"].write_value(
+            ua.Variant(health_enum.get(str(st.plc_device_health), 0), ua.VariantType.Int32)
+        )
 
         # Cinta1 (DI + proyecto)
         await n["cinta_velocidad"].write_value(v_double(st.velocidad_actual))
         await n["cinta_marcha"].write_value(v_bool(st.estado_marcha))
         await n["cinta_acumulacion"].write_value(v_double(st.nivel_acumulacion))
-        await n["cinta_device_health"].write_value(v_str(st.cinta_device_health))
+        await n["cinta_device_health"].write_value(
+            ua.Variant(health_enum.get(str(st.cinta_device_health), 0), ua.VariantType.Int32)
+        )
 
-        # Robot1 (Robotics + DI + proyecto)
-        await n["robot_estado"].write_value(v_str(st.estado_robot))
+        # Robot1 (Robotics + DI + proyecto; si el PLC detiene la línea se refleja parado en 4850)
+        linea_detenida = st.plc_connected and st.current_state in ("Stopped", "Aborted", "Held")
+        robot_estado_pub = "STOPPED" if linea_detenida else st.estado_robot
+        robot_in_control_pub = False if linea_detenida else st.in_control
+
+        await n["robot_estado"].write_value(v_str(robot_estado_pub))
         await n["robot_cajas_tot"].write_value(v_uint32(st.cajas_paletizadas))
         await n["robot_cajas_pale"].write_value(v_uint16(st.cajas_en_pale_actual))
         await n["robot_capa"].write_value(v_uint16(st.capa_actual))
@@ -284,7 +286,7 @@ class SupervisionServer:
         await n["robot_ciclo"].write_value(v_double(st.tiempo_ciclo_caja))
         await n["robot_actual_position"].write_value(v_double_array(st.actual_position, 6))
         await n["robot_motion_category"].write_value(v_str(st.motion_device_category))
-        await n["robot_in_control"].write_value(v_bool(st.in_control))
+        await n["robot_in_control"].write_value(v_bool(robot_in_control_pub))
         await n["robot_device_health"].write_value(v_str(st.robot_device_health))
         await n["robot_patron"].write_value(v_str(st.patron_activo))
 

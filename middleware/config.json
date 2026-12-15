@@ -32,9 +32,9 @@
     "robot": {
       "enabled": true,
       "url": "opc.tcp://localhost:4840/robotstudio",
-      "security": false,
-      "username": "",
-      "password": "",
+      "security": true,
+      "username": "supervisor",
+      "password": "sup1234",
       "object_name": "Robot1"
     }
   },

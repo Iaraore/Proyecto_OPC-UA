@@ -25,6 +25,7 @@
         <Alias Alias="Double">i=11</Alias>
         <Alias Alias="String">i=12</Alias>
         <Alias Alias="DateTime">i=13</Alias>
+        <Alias Alias="LocalizedText">i=21</Alias>
         <Alias Alias="Organizes">i=35</Alias>
         <Alias Alias="HasModellingRule">i=37</Alias>
         <Alias Alias="HasTypeDefinition">i=40</Alias>
@@ -35,6 +36,8 @@
         <Alias Alias="IdType">i=256</Alias>
         <Alias Alias="NumericRange">i=291</Alias>
         <Alias Alias="Argument">i=296</Alias>
+        <Alias Alias="DeviceHealthEnumeration">ns=2;i=6244</Alias>
+        <Alias Alias="ProductionMaintenanceModeEnum">ns=6;i=11</Alias>
     </Aliases>
     <Extensions>
         <Extension>
@@ -45,12 +48,48 @@
         <DisplayName>CintaType</DisplayName>
         <References>
             <Reference IsForward="false" ReferenceType="HasSubtype">ns=2;i=15063</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6101</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6102</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6103</Reference>
+            <Reference ReferenceType="HasComponent">ns=1;i=6104</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=7001</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6010</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6012</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6009</Reference>
         </References>
     </UAObjectType>
+    <UAVariable DataType="LocalizedText" ParentNodeId="ns=1;i=1006" BrowseName="2:Manufacturer" NodeId="ns=1;i=6101">
+        <DisplayName>Manufacturer</DisplayName>
+        <References>
+            <Reference ReferenceType="HasModellingRule">i=78</Reference>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=1006</Reference>
+        </References>
+    </UAVariable>
+    <UAVariable DataType="LocalizedText" ParentNodeId="ns=1;i=1006" BrowseName="2:Model" NodeId="ns=1;i=6102">
+        <DisplayName>Model</DisplayName>
+        <References>
+            <Reference ReferenceType="HasModellingRule">i=78</Reference>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=1006</Reference>
+        </References>
+    </UAVariable>
+    <UAVariable DataType="String" ParentNodeId="ns=1;i=1006" BrowseName="2:SerialNumber" NodeId="ns=1;i=6103">
+        <DisplayName>SerialNumber</DisplayName>
+        <References>
+            <Reference ReferenceType="HasModellingRule">i=78</Reference>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=1006</Reference>
+        </References>
+    </UAVariable>
+    <UAVariable DataType="DeviceHealthEnumeration" ParentNodeId="ns=1;i=1006" BrowseName="2:DeviceHealth" NodeId="ns=1;i=6104">
+        <DisplayName>DeviceHealth</DisplayName>
+        <References>
+            <Reference ReferenceType="HasModellingRule">i=78</Reference>
+            <Reference ReferenceType="HasTypeDefinition">i=63</Reference>
+            <Reference IsForward="false" ReferenceType="HasComponent">ns=1;i=1006</Reference>
+        </References>
+    </UAVariable>
     <UAMethod ParentNodeId="ns=1;i=1006" BrowseName="1:AjustarVelocidad" NodeId="ns=1;i=7001">
         <DisplayName>AjustarVelocidad</DisplayName>
         <References>
@@ -177,6 +216,12 @@
         <References>
             <Reference IsForward="false" ReferenceType="HasSubtype">ns=6;i=6</Reference>
             <Reference ReferenceType="HasAddIn">ns=1;i=5020</Reference>
+            <Reference ReferenceType="HasComponent">ns=1;i=6110</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6111</Reference>
+            <Reference ReferenceType="HasComponent">ns=1;i=6112</Reference>
+            <Reference ReferenceType="HasComponent">ns=1;i=6113</Reference>
+            <Reference ReferenceType="HasComponent">ns=1;i=6114</Reference>
+            <Reference ReferenceType="HasComponent">ns=1;i=6115</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6017</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=7002</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6018</Reference>
@@ -188,8 +233,92 @@
             <Reference ReferenceType="HasModellingRule">i=78</Reference>
             <Reference ReferenceType="HasTypeDefinition">ns=4;i=1012</Reference>
             <Reference IsForward="false" ReferenceType="HasAddIn">ns=1;i=1009</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6106</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6107</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6108</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6109</Reference>
         </References>
     </UAObject>
+    <UAVariable DataType="LocalizedText" ParentNodeId="ns=1;i=5020" BrowseName="2:Manufacturer" NodeId="ns=1;i=6106">
+        <DisplayName>Manufacturer</DisplayName>
+        <References>
+            <Reference ReferenceType="HasModellingRule">i=78</Reference>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=5020</Reference>
+        </References>
+    </UAVariable>
+    <UAVariable DataType="LocalizedText" ParentNodeId="ns=1;i=5020" BrowseName="2:Model" NodeId="ns=1;i=6107">
+        <DisplayName>Model</DisplayName>
+        <References>
+            <Reference ReferenceType="HasModellingRule">i=78</Reference>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=5020</Reference>
+        </References>
+    </UAVariable>
+    <UAVariable DataType="String" ParentNodeId="ns=1;i=5020" BrowseName="2:SerialNumber" NodeId="ns=1;i=6108">
+        <DisplayName>SerialNumber</DisplayName>
+        <References>
+            <Reference ReferenceType="HasModellingRule">i=78</Reference>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=5020</Reference>
+        </References>
+    </UAVariable>
+    <UAVariable DataType="String" ParentNodeId="ns=1;i=5020" BrowseName="4:Location" NodeId="ns=1;i=6109">
+        <DisplayName>Location</DisplayName>
+        <References>
+            <Reference ReferenceType="HasModellingRule">i=78</Reference>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=5020</Reference>
+        </References>
+    </UAVariable>
+    <UAVariable DataType="DeviceHealthEnumeration" ParentNodeId="ns=1;i=1009" BrowseName="2:DeviceHealth" NodeId="ns=1;i=6110">
+        <DisplayName>DeviceHealth</DisplayName>
+        <References>
+            <Reference ReferenceType="HasModellingRule">i=78</Reference>
+            <Reference ReferenceType="HasTypeDefinition">i=63</Reference>
+            <Reference IsForward="false" ReferenceType="HasComponent">ns=1;i=1009</Reference>
+        </References>
+    </UAVariable>
+    <UAVariable DataType="String" ParentNodeId="ns=1;i=1009" BrowseName="6:PackMLVersion" NodeId="ns=1;i=6111">
+        <DisplayName>PackMLVersion</DisplayName>
+        <References>
+            <Reference ReferenceType="HasModellingRule">i=78</Reference>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=1009</Reference>
+        </References>
+    </UAVariable>
+    <UAVariable DataType="ProductionMaintenanceModeEnum" ParentNodeId="ns=1;i=1009" BrowseName="6:UnitModeCurrent" NodeId="ns=1;i=6112">
+        <DisplayName>UnitModeCurrent</DisplayName>
+        <References>
+            <Reference ReferenceType="HasModellingRule">i=78</Reference>
+            <Reference ReferenceType="HasTypeDefinition">i=63</Reference>
+            <Reference IsForward="false" ReferenceType="HasComponent">ns=1;i=1009</Reference>
+        </References>
+    </UAVariable>
+    <UAVariable DataType="LocalizedText" ParentNodeId="ns=1;i=1009" BrowseName="6:CurrentState" NodeId="ns=1;i=6113">
+        <DisplayName>CurrentState</DisplayName>
+        <References>
+            <Reference ReferenceType="HasModellingRule">i=78</Reference>
+            <Reference ReferenceType="HasTypeDefinition">i=2760</Reference>
+            <Reference IsForward="false" ReferenceType="HasComponent">ns=1;i=1009</Reference>
+        </References>
+    </UAVariable>
+    <UAVariable DataType="UInt32" ParentNodeId="ns=1;i=1009" BrowseName="6:ProdProcessedCount" NodeId="ns=1;i=6114">
+        <DisplayName>ProdProcessedCount</DisplayName>
+        <References>
+            <Reference ReferenceType="HasModellingRule">i=78</Reference>
+            <Reference ReferenceType="HasTypeDefinition">i=63</Reference>
+            <Reference IsForward="false" ReferenceType="HasComponent">ns=1;i=1009</Reference>
+        </References>
+    </UAVariable>
+    <UAVariable DataType="String" ParentNodeId="ns=1;i=1009" BrowseName="6:StopReason" NodeId="ns=1;i=6115">
+        <DisplayName>StopReason</DisplayName>
+        <References>
+            <Reference ReferenceType="HasModellingRule">i=78</Reference>
+            <Reference ReferenceType="HasTypeDefinition">i=63</Reference>
+            <Reference IsForward="false" ReferenceType="HasComponent">ns=1;i=1009</Reference>
+        </References>
+    </UAVariable>
     <UAVariable DataType="Boolean" ParentNodeId="ns=1;i=1009" BrowseName="1:PaleDisponible" NodeId="ns=1;i=6017">
         <DisplayName>PaleDisponible</DisplayName>
         <References>
@@ -517,12 +646,60 @@
         <References>
             <Reference ReferenceType="HasTypeDefinition">ns=1;i=1006</Reference>
             <Reference IsForward="false" ReferenceType="Organizes">i=85</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6121</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6122</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6123</Reference>
+            <Reference ReferenceType="HasComponent">ns=1;i=6124</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=7005</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6041</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6042</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6044</Reference>
         </References>
     </UAObject>
+    <UAVariable DataType="LocalizedText" ParentNodeId="ns=1;i=5006" BrowseName="2:Manufacturer" NodeId="ns=1;i=6121">
+        <DisplayName>Manufacturer</DisplayName>
+        <References>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=5006</Reference>
+        </References>
+        <Value>
+            <uax:LocalizedText>
+                <uax:Text>UPV - Entornos Operativos</uax:Text>
+            </uax:LocalizedText>
+        </Value>
+    </UAVariable>
+    <UAVariable DataType="LocalizedText" ParentNodeId="ns=1;i=5006" BrowseName="2:Model" NodeId="ns=1;i=6122">
+        <DisplayName>Model</DisplayName>
+        <References>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=5006</Reference>
+        </References>
+        <Value>
+            <uax:LocalizedText>
+                <uax:Text>Cinta-Alimentacion-v1</uax:Text>
+            </uax:LocalizedText>
+        </Value>
+    </UAVariable>
+    <UAVariable DataType="String" ParentNodeId="ns=1;i=5006" BrowseName="2:SerialNumber" NodeId="ns=1;i=6123">
+        <DisplayName>SerialNumber</DisplayName>
+        <References>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=5006</Reference>
+        </References>
+        <Value>
+            <uax:String>UPV-CINTA-001</uax:String>
+        </Value>
+    </UAVariable>
+    <UAVariable DataType="DeviceHealthEnumeration" ParentNodeId="ns=1;i=5006" BrowseName="2:DeviceHealth" NodeId="ns=1;i=6124">
+        <DisplayName>DeviceHealth</DisplayName>
+        <References>
+            <Reference ReferenceType="HasTypeDefinition">i=63</Reference>
+            <Reference IsForward="false" ReferenceType="HasComponent">ns=1;i=5006</Reference>
+        </References>
+        <Value>
+            <uax:Int32>0</uax:Int32>
+        </Value>
+    </UAVariable>
     <UAMethod ParentNodeId="ns=1;i=5006" BrowseName="1:AjustarVelocidad" MethodDeclarationId="ns=1;i=7001" NodeId="ns=1;i=7005">
         <DisplayName>AjustarVelocidad</DisplayName>
         <References>
@@ -643,11 +820,135 @@
         <References>
             <Reference ReferenceType="HasTypeDefinition">ns=1;i=1009</Reference>
             <Reference IsForward="false" ReferenceType="Organizes">i=85</Reference>
+            <Reference ReferenceType="HasAddIn">ns=1;i=5021</Reference>
+            <Reference ReferenceType="HasComponent">ns=1;i=6130</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6131</Reference>
+            <Reference ReferenceType="HasComponent">ns=1;i=6132</Reference>
+            <Reference ReferenceType="HasComponent">ns=1;i=6133</Reference>
+            <Reference ReferenceType="HasComponent">ns=1;i=6134</Reference>
+            <Reference ReferenceType="HasComponent">ns=1;i=6135</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6049</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=7006</Reference>
             <Reference ReferenceType="HasComponent">ns=1;i=6052</Reference>
         </References>
     </UAObject>
+    <UAObject ParentNodeId="ns=1;i=5009" BrowseName="2:Identification" NodeId="ns=1;i=5021">
+        <DisplayName>Identification</DisplayName>
+        <References>
+            <Reference ReferenceType="HasTypeDefinition">ns=4;i=1012</Reference>
+            <Reference IsForward="false" ReferenceType="HasAddIn">ns=1;i=5009</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6126</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6127</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6128</Reference>
+            <Reference ReferenceType="HasProperty">ns=1;i=6129</Reference>
+        </References>
+    </UAObject>
+    <UAVariable DataType="LocalizedText" ParentNodeId="ns=1;i=5021" BrowseName="2:Manufacturer" NodeId="ns=1;i=6126">
+        <DisplayName>Manufacturer</DisplayName>
+        <References>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=5021</Reference>
+        </References>
+        <Value>
+            <uax:LocalizedText>
+                <uax:Text>UPV - Entornos Operativos</uax:Text>
+            </uax:LocalizedText>
+        </Value>
+    </UAVariable>
+    <UAVariable DataType="LocalizedText" ParentNodeId="ns=1;i=5021" BrowseName="2:Model" NodeId="ns=1;i=6127">
+        <DisplayName>Model</DisplayName>
+        <References>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=5021</Reference>
+        </References>
+        <Value>
+            <uax:LocalizedText>
+                <uax:Text>PLC-Linea-Paletizacion</uax:Text>
+            </uax:LocalizedText>
+        </Value>
+    </UAVariable>
+    <UAVariable DataType="String" ParentNodeId="ns=1;i=5021" BrowseName="2:SerialNumber" NodeId="ns=1;i=6128">
+        <DisplayName>SerialNumber</DisplayName>
+        <References>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=5021</Reference>
+        </References>
+        <Value>
+            <uax:String>UPV-PLC-001</uax:String>
+        </Value>
+    </UAVariable>
+    <UAVariable DataType="String" ParentNodeId="ns=1;i=5021" BrowseName="4:Location" NodeId="ns=1;i=6129">
+        <DisplayName>Location</DisplayName>
+        <References>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=5021</Reference>
+        </References>
+        <Value>
+            <uax:String>Celda Paletizacion - Linea 1</uax:String>
+        </Value>
+    </UAVariable>
+    <UAVariable DataType="DeviceHealthEnumeration" ParentNodeId="ns=1;i=5009" BrowseName="2:DeviceHealth" NodeId="ns=1;i=6130">
+        <DisplayName>DeviceHealth</DisplayName>
+        <References>
+            <Reference ReferenceType="HasTypeDefinition">i=63</Reference>
+            <Reference IsForward="false" ReferenceType="HasComponent">ns=1;i=5009</Reference>
+        </References>
+        <Value>
+            <uax:Int32>0</uax:Int32>
+        </Value>
+    </UAVariable>
+    <UAVariable DataType="String" ParentNodeId="ns=1;i=5009" BrowseName="6:PackMLVersion" NodeId="ns=1;i=6131">
+        <DisplayName>PackMLVersion</DisplayName>
+        <References>
+            <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+            <Reference IsForward="false" ReferenceType="HasProperty">ns=1;i=5009</Reference>
+        </References>
+        <Value>
+            <uax:String>1.01</uax:String>
+        </Value>
+    </UAVariable>
+    <UAVariable DataType="ProductionMaintenanceModeEnum" ParentNodeId="ns=1;i=5009" BrowseName="6:UnitModeCurrent" NodeId="ns=1;i=6132">
+        <DisplayName>UnitModeCurrent</DisplayName>
+        <References>
+            <Reference ReferenceType="HasTypeDefinition">i=63</Reference>
+            <Reference IsForward="false" ReferenceType="HasComponent">ns=1;i=5009</Reference>
+        </References>
+        <Value>
+            <uax:Int32>1</uax:Int32>
+        </Value>
+    </UAVariable>
+    <UAVariable DataType="LocalizedText" ParentNodeId="ns=1;i=5009" BrowseName="6:CurrentState" NodeId="ns=1;i=6133">
+        <DisplayName>CurrentState</DisplayName>
+        <References>
+            <Reference ReferenceType="HasTypeDefinition">i=2760</Reference>
+            <Reference IsForward="false" ReferenceType="HasComponent">ns=1;i=5009</Reference>
+        </References>
+        <Value>
+            <uax:LocalizedText>
+                <uax:Text>Execute</uax:Text>
+            </uax:LocalizedText>
+        </Value>
+    </UAVariable>
+    <UAVariable DataType="UInt32" ParentNodeId="ns=1;i=5009" BrowseName="6:ProdProcessedCount" NodeId="ns=1;i=6134">
+        <DisplayName>ProdProcessedCount</DisplayName>
+        <References>
+            <Reference ReferenceType="HasTypeDefinition">i=63</Reference>
+            <Reference IsForward="false" ReferenceType="HasComponent">ns=1;i=5009</Reference>
+        </References>
+        <Value>
+            <uax:UInt32>0</uax:UInt32>
+        </Value>
+    </UAVariable>
+    <UAVariable DataType="String" ParentNodeId="ns=1;i=5009" BrowseName="6:StopReason" NodeId="ns=1;i=6135">
+        <DisplayName>StopReason</DisplayName>
+        <References>
+            <Reference ReferenceType="HasTypeDefinition">i=63</Reference>
+            <Reference IsForward="false" ReferenceType="HasComponent">ns=1;i=5009</Reference>
+        </References>
+        <Value>
+            <uax:String></uax:String>
+        </Value>
+    </UAVariable>
     <UAVariable DataType="Boolean" ParentNodeId="ns=1;i=5009" BrowseName="1:PaleDisponible" NodeId="ns=1;i=6049">
         <DisplayName>PaleDisponible</DisplayName>
         <References>

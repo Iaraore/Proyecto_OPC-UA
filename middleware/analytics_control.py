@@ -345,6 +345,21 @@ class AnalyticsAndControlEngine:
                     if ok:
                         st.ultima_accion_control = msg
 
+        # 1b) Si el PLC está parado/abortado/pausado, frenar la cinta al mínimo automáticamente
+        if (
+            estado_global == "STOPPED"
+            and st.plc_connected
+            and st.current_state in ("Stopped", "Aborted", "Held")
+            and st.cinta_connected
+            and st.velocidad_actual > 0.15
+            and now_mono - self._last_speed_cmd_ts >= self.control_cooldown_sec
+        ):
+            ok, msg = await self.clients.ajustar_velocidad(0.1)
+            if ok:
+                self._last_speed_cmd_ts = now_mono
+                self._speed_overridden_by_mw = True
+                st.ultima_accion_control = f"Parada PLC -> {msg}"
+
         # 2) Control ante Blocking (saturación en cinta)
         if st.cinta_connected and "Blocking" in causa:
             if estado_global == "BOTTLENECK":

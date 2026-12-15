@@ -51,26 +51,31 @@ async def main():
     await tipo_caja_lote.write_value("Caja_Tipo_A")
     await tipo_caja_lote.set_writable()
 
-    ident = await linea.add_object(idx_di, "Identification")
-    await ident.add_property(idx_di, "Manufacturer", ua.LocalizedText("UPV - Entornos Operativos"))
-    await ident.add_property(idx_di, "Model", ua.LocalizedText("PLC-Linea-Paletizacion"))
-    await ident.add_property(idx_di, "SerialNumber", "UPV-PLC-001")
-    await ident.add_property(idx_mach, "Location", "Celda Paletizacion - Linea 1")
-    device_health = await linea.add_variable(idx_di, "DeviceHealth", "NORMAL")
+    DEVICE_HEALTH_ENUM = {
+        "NORMAL": 0,
+        "FAILURE": 1,
+        "CHECK_FUNCTION": 2,
+        "OFF_SPEC": 3,
+        "MAINTENANCE_REQUIRED": 4,
+    }
+    DEVICE_HEALTH_NAMES = {v: k for k, v in DEVICE_HEALTH_ENUM.items()}
 
-    await linea.add_property(idx_packml, "PackMLVersion", "1.01")
-    await linea.add_variable(idx_packml, "UnitModeCurrent", ua.LocalizedText("Production"))
-    packml_state = await linea.add_variable(idx_packml, "CurrentState", ua.LocalizedText("Execute"))
-    prod_processed_count = await linea.add_variable(
-        idx_packml, "ProdProcessedCount", ua.Variant(0, ua.VariantType.UInt32)
-    )
-    stop_reason = await linea.add_variable(idx_packml, "StopReason", "")
+    # Nodos estándar Companion Specs (ya definidos en proyectoopcua.xml -> solo get_child)
+    device_health = await linea.get_child([f"{idx_di}:DeviceHealth"])
+    packml_state = await linea.get_child([f"{idx_packml}:CurrentState"])
+    prod_processed_count = await linea.get_child([f"{idx_packml}:ProdProcessedCount"])
+    stop_reason = await linea.get_child([f"{idx_packml}:StopReason"])
+
+    await device_health.write_value(ua.Variant(DEVICE_HEALTH_ENUM["NORMAL"], ua.VariantType.Int32))
+    await packml_state.write_value(ua.LocalizedText("Execute"))
+    await prod_processed_count.write_value(ua.Variant(0, ua.VariantType.UInt32))
+    await stop_reason.write_value("")
 
     evgen = await crear_emisor_alarma_ac(server, linea)
 
     async def set_estado_packml(nuevo_estado: str, salud: str = "NORMAL", motivo: str = ""):
         await packml_state.write_value(ua.LocalizedText(nuevo_estado))
-        await device_health.write_value(salud)
+        await device_health.write_value(ua.Variant(DEVICE_HEALTH_ENUM[salud], ua.VariantType.Int32))
         await stop_reason.write_value(motivo)
 
     metodo_parar = await linea.get_child([f"{idx}:PararLinea"])
@@ -212,10 +217,12 @@ async def main():
                 print(f"-> TipoCajaLote cambiado a {nuevo}.")
             elif cmd == "v":
                 estado_txt = (await packml_state.read_value()).Text
+                salud_val = await device_health.read_value()
+                salud_txt = DEVICE_HEALTH_NAMES.get(salud_val, str(salud_val))
                 print(
                     f"CurrentState(PackML)={estado_txt} | "
                     f"ProdProcessedCount={await prod_processed_count.read_value()} | "
-                    f"DeviceHealth={await device_health.read_value()} | "
+                    f"DeviceHealth={salud_txt} ({salud_val}) | "
                     f"PaleDisponible={await pale_disponible.read_value()} | "
                     f"TipoCajaLote={await tipo_caja_lote.read_value()} | "
                     f"StopReason='{await stop_reason.read_value()}'"

@@ -100,6 +100,14 @@ async def leer_planta(usuario: str, contrasena: str) -> dict[str, Any]:
             for name in OBJECTS
         }
 
+        salud_enum = {
+            0: "NORMAL",
+            1: "FAILURE",
+            2: "CHECK_FUNCTION",
+            3: "OFF_SPEC",
+            4: "MAINTENANCE_REQUIRED",
+        }
+
         async def leer_nodo(field: str):
             group, browse_name, namespace_uri = NODES[field]
             node_id = os.getenv(f"NODE_{field.upper()}")
@@ -109,7 +117,10 @@ async def leer_planta(usuario: str, contrasena: str) -> dict[str, Any]:
                 else:
                     ns_idx = await client.get_namespace_index(namespace_uri)
                     node = await groups[group].get_child([f"{ns_idx}:{browse_name}"])
-                return await node.read_value()
+                val = await node.read_value()
+                if field in ("salud_plc", "salud_cinta", "salud_robot") and isinstance(val, int) and not isinstance(val, bool):
+                    return salud_enum.get(val, str(val))
+                return val
             except Exception:
                 # Un nodo opcional que aún no publique el middleware no tumba el panel.
                 return None
